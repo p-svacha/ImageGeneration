@@ -24,7 +24,7 @@ The generator is a simple console application. To generate flags, simply follow 
 - Run FlagGeneration.exe with your parameters
 
 The generator requires 4 parameters (in this order):
-- directory: The absolute path of where your new image files with the flags will be saved.
+- directory: The path (absolute or relative) to the directory, where your new image files with the flags will be saved.
 - type: Must be "s" or "m". s generates a single flag with a specified seed, m generates multiple random flags.
 - number: Must be a number. When generating a single flag, this number represents the seed. When generating multiple flags, this number represents the amount of flags.
 - format: Must be "svg" or "png". The format of the generated image files.
