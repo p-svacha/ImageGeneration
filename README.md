@@ -1,6 +1,7 @@
 # Image Generation
 This repository contains programs that procedurally generate images. All generation algorithms are my own and not dependant on external libraries. The only dependancy are libraries that provide basic functionalities for specific image formats (such as svg). Everything is written in C#. The repository contains one solution consisting of different projects, which are explained below.
 
+
 # Flag Generator
 This project generates flags. Inspired by real-world country flags, it should generate realistic but still very different outputs. There are no input settings other than the format of the image, but the flags that are generated will be completely random.
 
@@ -29,8 +30,8 @@ The generator requires 4 parameters (in this order):
 - format: Must be "svg" or "png". The format of the generated image files.
 
 Examples (default Windows terminal):
-To generate a single flag as a png with the seed 1312 in the current directory, run the command line with: `FlagGeneration.exe . s 1312 png`
-To generate 10 random flags as svg's in the current directory, run the command line with: `FlagGeneration.exe . m 10 svg`
+- To generate a single flag as a png with the seed 1312 in the current directory, run the command line with: `FlagGeneration.exe . s 1312 png`
+- To generate 10 random flags as svg's in the current directory, run the command line with: `FlagGeneration.exe . m 10 svg`
 
 
 # Mandala Generator
@@ -38,7 +39,6 @@ A generator to create mandalas. It is a windowed application. So to try it, simp
 
 ## Example Outputs
 Here are some example outputs.
-
-<br/><img src="Screenshots/exampleMandala1.png" alt="exampleMandala1" height="200" />
-<img src="Screenshots/exampleMandala2.png" alt="exampleMandala2" height="200" />
-<img src="Screenshots/exampleMandala3.png" alt="exampleMandala3" height="200" />
+<br/><img src="Screenshots/exampleMandala1.png" alt="exampleMandala1" height="300" />
+<img src="Screenshots/exampleMandala2.png" alt="exampleMandala2" height="300" />
+<img src="Screenshots/exampleMandala3.png" alt="exampleMandala3" height="300" />
