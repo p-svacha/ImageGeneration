@@ -15,8 +15,11 @@ Here are some example outputs of the generator. To see more examples of generate
 
 ## How to use it yourself
 You can use the generator yourself. If you want to use it in a bigger (commercial) project, please approach me first.
-The generator is a simple console application. To generate flags, simply open your preferred CLI and follow these steps:
-- Naviage to ../ImageGeneration/FlagGeneration/bin/Release
+
+The generator is a simple console application. To generate flags, simply follow these steps:
+- Download the latest Flag Generator release (see [Releases](https://github.com/p-svacha/ImageGeneration/releases))
+- Unpack the .zip file.
+- Open the CLI of your choice and navigate to the unpacked directory (containing `FlagGenerator.exe`)
 - Run FlagGeneration.exe with your parameters
 
 The generator requires 4 parameters (in this order):
@@ -25,9 +28,9 @@ The generator requires 4 parameters (in this order):
 - number: Must be a number. When generating a single flag, this number represents the seed. When generating multiple flags, this number represents the amount of flags.
 - format: Must be "svg" or "png". The format of the generated image files.
 
-Example:
-To generate a single flag as a png with the seed 1312, run the command line with: "FlagGeneration.exe C:\MyGeneratedFlags s 1312 png"
-To generate 10 random flags as svg's, run the command line with: "FlagGeneration.exe C:\MyGeneratedFlags m 10 svg"
+Examples (default Windows terminal):
+To generate a single flag as a png with the seed 1312 in the current directory, run the command line with: `FlagGeneration.exe . s 1312 png`
+To generate 10 random flags as svg's in the current directory, run the command line with: `FlagGeneration.exe . m 10 svg`
 
 
 # Mandala Generator
