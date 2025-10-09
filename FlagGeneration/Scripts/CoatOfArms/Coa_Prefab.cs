@@ -13,41 +13,40 @@ namespace FlagGeneration
 {
     /// <summary>
     /// All SVG Prefabs are from https://svgsilh.com/
-    /// SVG's should be close to square
+    /// <br/>SVG's should be have an aspect ratio close to 1:1.
     /// </summary>
     class Coa_Prefab : CoatOfArms
     {
         public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float size, Color primaryColor, List<Color> flagColors)
         {
-            Assembly asm = typeof(Coa_Prefab).Assembly;
-
-            // Get all embedded .svg resources (/Resources/CoatOfArms/*.svg)
-            string[] allResources = asm.GetManifestResourceNames();
-            string[] svgResources = allResources
-                .Where(n => n.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
-                .Where(n => n.Contains("Resources.CoatOfArms"))
-                .ToArray();
-
-            if (svgResources.Length == 0) throw new Exception("No embedded SVGs found in assembly resources.");
-
-            string chosenResource = svgResources[R.Next(svgResources.Length)];
-
-            using (Stream s = asm.GetManifestResourceStream(chosenResource))
+            // Resolve: <exe dir>\Resources\CoatOfArms
+            string prefabDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "CoatOfArms");
+            if (!Directory.Exists(prefabDir))
             {
-                if (s == null) throw new Exception("Failed to load embedded resource: " + chosenResource);
-
-                SvgDocument prefab = SvgDocument.Open<SvgDocument>(s);
-                prefab.Width = size;
-                prefab.Height = size;
-                prefab.X = pos.X - size / 2;
-                prefab.Y = pos.Y - size / 2;
-                SvgColourServer colServ = new SvgColourServer(primaryColor);
-                prefab.Fill = colServ;
-                prefab.Stroke = colServ;
-                foreach (SvgElement elem in prefab.Children) FillElement(elem, colServ);
-
-                Svg.Children.Add(prefab);
+                throw new DirectoryNotFoundException($"Prefab dir not found: {prefabDir}");
             }
+
+            string[] files = Directory.GetFiles(prefabDir, "*.svg", SearchOption.AllDirectories);
+            if (files.Length == 0)
+            {
+                throw new InvalidOperationException($"No .svg files found in {prefabDir}");
+            }
+
+            string chosenPath = files[R.Next(files.Length)];
+
+            // Load the SVG from file
+            SvgDocument prefab = SvgDocument.Open(chosenPath);
+            prefab.Width = size;
+            prefab.Height = size;
+            prefab.X = pos.X - size / 2;
+            prefab.Y = pos.Y - size / 2;
+            SvgColourServer colServ = new SvgColourServer(primaryColor);
+            prefab.Fill = colServ;
+            prefab.Stroke = colServ;
+            foreach (SvgElement elem in prefab.Children) FillElement(elem, colServ);
+
+            Svg.Children.Add(prefab);
+            
         }
 
         private void FillElement(SvgElement elem, SvgColourServer c)
