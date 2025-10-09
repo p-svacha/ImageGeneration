@@ -17,11 +17,14 @@ namespace FlagGeneration
         private const float DIAG_WIDTH_FACTOR = 1f; // diagonal width is smaller by this factor
 
         private const float INNER_CROSS_CHANCE = 0.4f;
+        private const float INNER_CROSS_CHANCE_SIMPLE_VERSION = 0.1f;
         private const float TWO_BG_COLORS_CHANCE = 0.25f;
+        private const float TWO_BG_COLORS_CHANCE_SIMPLE_VERSION = 0.08f;
 
         private const float CENTER_CIRCLE_CHANCE = 0.35f;
-        private const float CENTER_CIRCLE_MIN_RADIUS = FlagWidth * 0.1f;
-        private const float CENTER_CIRCLE_MAX_RADIUS = FlagWidth * 0.3f;
+        private const float CENTER_CIRCLE_CHANCE_SIMPLE_VERSION = 0.09f;
+        private const float CENTER_CIRCLE_MIN_RADIUS_RATIO = 0.1f; // % of area width
+        private const float CENTER_CIRCLE_MAX_RADIUS = 0.3f; // % of area width
 
         private const float CENTER_CIRCLE_COA_CHANCE = 0.5f;
         private float CenterCircleRadius;
@@ -97,25 +100,83 @@ namespace FlagGeneration
             {Style.UnionJack, 100 },
         };
 
+        private Dictionary<Style, int> SimpleVersionStyles = new Dictionary<Style, int>()
+        {
+            {Style.England, 100 },
+            {Style.Scotland, 100 },
+            {Style.ScotlandPlusHorizontal, 30 },
+            {Style.ScotlandPlusVertical, 30 },
+            {Style.HorizontalStripe, 50 },
+            {Style.VerticalStripe, 20 },
+            {Style.DiagonalStripe1, 30 },
+            {Style.DiagonalStripe2, 30 },
+            {Style.UnionJack, 100 },
+        };
+
+        // Area to apply
+        private float AreaX, AreaY, AreaWidth, AreaHeight;
+        private Vector2 AreaCenter;
+
         public override void DoApply()
+        {
+            AreaX = 0f;
+            AreaY = 0f;
+            AreaWidth = FlagWidth;
+            AreaHeight = FlagHeight;
+            AreaCenter = FlagCenter;
+            ApplyPattern();
+        }
+
+        /// <summary>
+        /// Applies a simple version of this pattern (basic crosses only) to the given rectangle.
+        /// </summary>
+        public void ApplySimpleVersionToRect(SvgDocument svg, Random r, ColorManager cm, float x, float y, float w, float h, Color rectColor, List<Color> flagColors)
+        {
+            Svg = svg;
+            R = r;
+            ColorManager = cm;
+
+            AreaX = x;
+            AreaY = y;
+            AreaWidth = w;
+            AreaHeight = h;
+            AreaCenter = new Vector2(x + AreaWidth / 2, y + AreaHeight / 2);
+            ApplyPattern(simpleVersion: true, forcedBackgroundColor: rectColor, flagColors);
+        }
+
+        /// <summary>
+        /// Contains the whole logic of this pattern and applies it to the rectangle in the flag defined by AreaX, AreaY, AreaWidth and AreaHeight.
+        /// </summary>
+        private void ApplyPattern(bool simpleVersion = false, Color? forcedBackgroundColor = null, List<Color> usedFlagColors = null)
         {
             float minCoaSize = 0.5f;
             float maxCoaSize = 0.95f;
-            CoatOfArmsSize = RandomRange(minCoaSize * FlagHeight, maxCoaSize * FlagHeight);
-            CoatOfArmsPosition = FlagCenter;
+            CoatOfArmsSize = RandomRange(minCoaSize * AreaHeight, maxCoaSize * AreaHeight);
+            CoatOfArmsPosition = AreaCenter;
 
-            BackgroundColor = ColorManager.GetRandomColor();
-            CrossColor = ColorManager.GetRandomColor(BackgroundColor);
+            // Main colors
+            if (forcedBackgroundColor != null)
+            {
+                BackgroundColor = (Color)forcedBackgroundColor;
+                CrossColor = ColorManager.GetSecondaryColor(BackgroundColor, usedFlagColors);
+            }
+            else
+            {
+                BackgroundColor = ColorManager.GetRandomColor();
+                CrossColor = ColorManager.GetRandomColor(BackgroundColor);
+            }
+
+
             CrossWidthRel = RandomRange(MIN_CROSS_WIDTH, MAX_CROSS_WIDTH);
-            CrossWidth = CrossWidthRel * FlagWidth;
-            CrossWidthDiagX = FlagWidth * CrossWidthRel * DIAG_WIDTH_FACTOR;
-            CrossWidthDiagY = FlagHeight * CrossWidthRel * DIAG_WIDTH_FACTOR;
-            CrossCenter = FlagCenter;
+            CrossWidth = CrossWidthRel * AreaWidth;
+            CrossWidthDiagX = AreaWidth * CrossWidthRel * DIAG_WIDTH_FACTOR;
+            CrossWidthDiagY = AreaHeight * CrossWidthRel * DIAG_WIDTH_FACTOR;
+            CrossCenter = AreaCenter;
 
-            HasCenterCircle = R.NextDouble() < CENTER_CIRCLE_CHANCE;
+            HasCenterCircle = R.NextDouble() < (simpleVersion ? CENTER_CIRCLE_CHANCE_SIMPLE_VERSION : CENTER_CIRCLE_CHANCE);
             HasCenterCircleCoa = HasCenterCircle && R.NextDouble() < CENTER_CIRCLE_COA_CHANCE;
-            HasInnerCross = R.NextDouble() < INNER_CROSS_CHANCE;
-            HasTwoBackgroundColors = R.NextDouble() < TWO_BG_COLORS_CHANCE;
+            HasInnerCross = R.NextDouble() < (simpleVersion ? INNER_CROSS_CHANCE_SIMPLE_VERSION : INNER_CROSS_CHANCE);
+            HasTwoBackgroundColors = R.NextDouble() < (simpleVersion ? TWO_BG_COLORS_CHANCE_SIMPLE_VERSION : TWO_BG_COLORS_CHANCE);
 
             HasStraightModifiedLines = R.NextDouble() < STRAIGHT_MODIFIED_LINES_CHANCE;
             HasDiagonalModifiedLines = R.NextDouble() < DIAGONAL_MODIFIED_LINES_CHANCE;
@@ -125,20 +186,20 @@ namespace FlagGeneration
 
             if (HasCenterCircle)
             {
-                float minRadius = Math.Max(CENTER_CIRCLE_MIN_RADIUS, CrossWidth);
-                CenterCircleRadius = RandomRange(CENTER_CIRCLE_MIN_RADIUS, CENTER_CIRCLE_MAX_RADIUS);
+                float minRadius = Math.Max(CENTER_CIRCLE_MIN_RADIUS_RATIO * AreaWidth, CrossWidth);
+                CenterCircleRadius = RandomRange(CENTER_CIRCLE_MIN_RADIUS_RATIO * AreaWidth, CENTER_CIRCLE_MAX_RADIUS);
             }
-            if(HasInnerCross)
+            if (HasInnerCross)
             {
                 float innerCrossMinWidth = CrossWidthRel * 0.3f;
                 float innerCrossMaxWidth = CrossWidthRel * 0.8f;
                 InnerCrossWidthRel = RandomRange(innerCrossMinWidth, innerCrossMaxWidth);
-                InnerCrossWidth = InnerCrossWidthRel * FlagWidth;
-                InnerCrossWidthDiagX = InnerCrossWidthRel * FlagWidth * DIAG_WIDTH_FACTOR;
-                InnerCrossWidthDiagY = InnerCrossWidthRel * FlagHeight * DIAG_WIDTH_FACTOR;
+                InnerCrossWidth = InnerCrossWidthRel * AreaWidth;
+                InnerCrossWidthDiagX = InnerCrossWidthRel * AreaWidth * DIAG_WIDTH_FACTOR;
+                InnerCrossWidthDiagY = InnerCrossWidthRel * AreaHeight * DIAG_WIDTH_FACTOR;
                 InnerCrossColor = ColorManager.GetRandomColor(CrossColor);
             }
-            if(HasTwoBackgroundColors)
+            if (HasTwoBackgroundColors)
             {
                 HasTwoBackgroundColors = true;
                 List<Color> forbiddenColors = new List<Color>() { BackgroundColor, CrossColor };
@@ -146,9 +207,17 @@ namespace FlagGeneration
                 BackgroundColor2 = ColorManager.GetRandomColor(BackgroundColor, CrossColor);
             }
 
-            DrawRectangle(Svg, 0f, 0f, FlagWidth, FlagHeight, BackgroundColor);
+            DrawRectangle(0f, 0f, AreaWidth, AreaHeight, BackgroundColor);
 
             ChosenStyle = Styles.GetWeightedRandomElement(R);
+
+            if (simpleVersion) // Overrides for simple version
+            {
+                ChosenStyle = SimpleVersionStyles.GetWeightedRandomElement(R);
+                HasStraightModifiedLines = false;
+                HasDiagonalModifiedLines = false;
+            }
+
             switch (ChosenStyle)
             {
                 case Style.Nordic:
@@ -192,17 +261,17 @@ namespace FlagGeneration
                     break;
             }
 
-            DrawCoatOfArms();
+            if (!simpleVersion) DrawCoatOfArms();
         }
 
         private void DrawNordic()
         {
-            CrossCenter = new Vector2(FlagWidth * NORDIC_SHIFT_FACTOR, FlagCenter.Y);
+            CrossCenter = new Vector2(AreaWidth * NORDIC_SHIFT_FACTOR, AreaCenter.Y);
 
             if (HasTwoBackgroundColors)
             {
-                DrawRectangle(Svg, 0, CrossCenter.Y + CrossWidth / 2, FlagWidth - (FlagWidth - CrossCenter.X) - CrossWidth / 2, FlagHeight / 2 - CrossWidth / 2, BackgroundColor2);
-                DrawRectangle(Svg, FlagWidth - (FlagWidth - CrossCenter.X) + CrossWidth / 2, FlagHeight / 2 + CrossWidth / 2, FlagWidth - CrossCenter.X - CrossWidth / 2, FlagHeight / 2 - CrossWidth / 2, BackgroundColor2);
+                DrawRectangle(0, CrossCenter.Y + CrossWidth / 2, AreaWidth - (AreaWidth - CrossCenter.X) - CrossWidth / 2, AreaHeight / 2 - CrossWidth / 2, BackgroundColor2);
+                DrawRectangle(AreaWidth - (AreaWidth - CrossCenter.X) + CrossWidth / 2, AreaHeight / 2 + CrossWidth / 2, AreaWidth - CrossCenter.X - CrossWidth / 2, AreaHeight / 2 - CrossWidth / 2, BackgroundColor2);
             }
 
             DrawOuterHorizontalLine();
@@ -220,11 +289,11 @@ namespace FlagGeneration
                 topDownSplit = R.NextDouble() < 0.5f;
                 if (topDownSplit)
                 {
-                    DrawRectangle(Svg, 0, 0, FlagWidth, FlagHeight / 2, BackgroundColor2);
+                    DrawRectangle(0, 0, AreaWidth, AreaHeight / 2, BackgroundColor2);
                 }
                 else
                 {
-                    DrawRectangle(Svg, 0, 0, FlagWidth / 2, FlagHeight, BackgroundColor2);
+                    DrawRectangle(0, 0, AreaWidth / 2, AreaHeight, BackgroundColor2);
                 }
             }
 
@@ -259,14 +328,14 @@ namespace FlagGeneration
                     botSymbolColorSecondary = BackgroundColor2;
                 }
 
-                float symbolMaxSize = FlagHeight * 0.5f - CrossWidth * 0.5f;
+                float symbolMaxSize = AreaHeight * 0.5f - CrossWidth * 0.5f;
                 float symbolMinSize = symbolMaxSize * 0.5f;
                 float symbolSize = RandomRange(symbolMinSize, symbolMaxSize);
 
                 float left = (CrossCenter.X - CrossWidth / 2) * 0.5f;
-                float right = (CrossCenter.X - CrossWidth / 2) + CrossWidth + ((FlagWidth - (CrossCenter.X - CrossWidth / 2) - CrossWidth) * 0.5f);
+                float right = (CrossCenter.X - CrossWidth / 2) + CrossWidth + ((AreaWidth - (CrossCenter.X - CrossWidth / 2) - CrossWidth) * 0.5f);
                 float top = (CrossCenter.Y - CrossWidth / 2) * 0.5f;
-                float bottom = (CrossCenter.Y - CrossWidth / 2) + CrossWidth + ((FlagHeight - (CrossCenter.Y - CrossWidth / 2) - CrossWidth) * 0.5f);
+                float bottom = (CrossCenter.Y - CrossWidth / 2) + CrossWidth + ((AreaHeight - (CrossCenter.Y - CrossWidth / 2) - CrossWidth) * 0.5f);
 
                 if (topDownSplit)
                 {
@@ -288,8 +357,8 @@ namespace FlagGeneration
         {
             if (HasTwoBackgroundColors)
             {
-                Vector2[] leftTriangle = new Vector2[] { new Vector2(0, 0), FlagCenter, new Vector2(0, FlagHeight) };
-                Vector2[] rightTriangle = new Vector2[] { new Vector2(FlagWidth, 0), FlagCenter, new Vector2(FlagWidth, FlagHeight) };
+                Vector2[] leftTriangle = new Vector2[] { new Vector2(0, 0), AreaCenter, new Vector2(0, AreaHeight) };
+                Vector2[] rightTriangle = new Vector2[] { new Vector2(AreaWidth, 0), AreaCenter, new Vector2(AreaWidth, AreaHeight) };
                 DrawPolygon(Svg, leftTriangle, BackgroundColor2);
                 DrawPolygon(Svg, rightTriangle, BackgroundColor2);
             }
@@ -324,19 +393,19 @@ namespace FlagGeneration
                     botSymbolColorSecondary = BackgroundColor2;
                 }
 
-                float symbolMaxSize = FlagHeight * 0.5f - CrossWidth * 0.8f;
+                float symbolMaxSize = AreaHeight * 0.5f - CrossWidth * 0.8f;
                 float symbolMinSize = symbolMaxSize * 0.5f;
                 float symbolSize = RandomRange(symbolMinSize, symbolMaxSize);
 
-                float left = (FlagWidth / 2 - CrossWidth * 1.5f) / 2;
-                float right = FlagWidth - ((FlagWidth / 2 - CrossWidth * 1.5f) / 2);
-                float top = (FlagHeight / 2 - CrossWidth * 0.9f) / 2;
-                float bottom = FlagHeight - (FlagHeight / 2 - CrossWidth * 0.9f) / 2;
+                float left = (AreaWidth / 2 - CrossWidth * 1.5f) / 2;
+                float right = AreaWidth - ((AreaWidth / 2 - CrossWidth * 1.5f) / 2);
+                float top = (AreaHeight / 2 - CrossWidth * 0.9f) / 2;
+                float bottom = AreaHeight - (AreaHeight / 2 - CrossWidth * 0.9f) / 2;
 
-                symbol.Draw(Svg, new Vector2(left, FlagCenter.Y), symbolSize, 0f, botSymbolColor, botSymbolColorSecondary);
-                symbol.Draw(Svg, new Vector2(FlagCenter.X, top), symbolSize, 0f, topSymbolColor, topSymbolColorSecondary);
-                symbol.Draw(Svg, new Vector2(FlagCenter.X, bottom), symbolSize, 0f, topSymbolColor, topSymbolColorSecondary);
-                symbol.Draw(Svg, new Vector2(right, FlagCenter.Y), symbolSize, 0f, botSymbolColor, botSymbolColorSecondary);
+                symbol.Draw(Svg, new Vector2(left, AreaCenter.Y), symbolSize, 0f, botSymbolColor, botSymbolColorSecondary);
+                symbol.Draw(Svg, new Vector2(AreaCenter.X, top), symbolSize, 0f, topSymbolColor, topSymbolColorSecondary);
+                symbol.Draw(Svg, new Vector2(AreaCenter.X, bottom), symbolSize, 0f, topSymbolColor, topSymbolColorSecondary);
+                symbol.Draw(Svg, new Vector2(right, AreaCenter.Y), symbolSize, 0f, botSymbolColor, botSymbolColorSecondary);
             }
         }
         private void DrawScotlandPlusHorizontal()
@@ -345,8 +414,8 @@ namespace FlagGeneration
 
             if (HasTwoBackgroundColors)
             {
-                Vector2[] leftTriangle = new Vector2[] { new Vector2(0, 0), FlagCenter, new Vector2(0, FlagHeight) };
-                Vector2[] rightTriangle = new Vector2[] { new Vector2(FlagWidth, 0), FlagCenter, new Vector2(FlagWidth, FlagHeight) };
+                Vector2[] leftTriangle = new Vector2[] { new Vector2(0, 0), AreaCenter, new Vector2(0, AreaHeight) };
+                Vector2[] rightTriangle = new Vector2[] { new Vector2(AreaWidth, 0), AreaCenter, new Vector2(AreaWidth, AreaHeight) };
                 DrawPolygon(Svg, leftTriangle, BackgroundColor2);
                 DrawPolygon(Svg, rightTriangle, BackgroundColor2);
             }
@@ -368,15 +437,15 @@ namespace FlagGeneration
                 Color symbolColor = candidateColors[R.Next(0, candidateColors.Count)];
                 Color symbolColorSecondary = ColorManager.GetSecondaryColor(symbolColor, FlagColors);
 
-                float symbolMaxSize = FlagHeight * 0.5f - CrossWidth * 0.8f;
+                float symbolMaxSize = AreaHeight * 0.5f - CrossWidth * 0.8f;
                 float symbolMinSize = symbolMaxSize * 0.5f;
                 float symbolSize = RandomRange(symbolMinSize, symbolMaxSize);
 
-                float top = (FlagHeight / 2 - CrossWidth * 0.9f) / 2;
-                float bottom = FlagHeight - (FlagHeight / 2 - CrossWidth * 0.9f) / 2;
+                float top = (AreaHeight / 2 - CrossWidth * 0.9f) / 2;
+                float bottom = AreaHeight - (AreaHeight / 2 - CrossWidth * 0.9f) / 2;
 
-                symbol.Draw(Svg, new Vector2(FlagCenter.X, top), symbolSize, 0f, symbolColor, symbolColorSecondary);
-                symbol.Draw(Svg, new Vector2(FlagCenter.X, bottom), symbolSize, 0f, symbolColor, symbolColorSecondary);
+                symbol.Draw(Svg, new Vector2(AreaCenter.X, top), symbolSize, 0f, symbolColor, symbolColorSecondary);
+                symbol.Draw(Svg, new Vector2(AreaCenter.X, bottom), symbolSize, 0f, symbolColor, symbolColorSecondary);
             }
         }
         private void DrawScotlandPlusVertical()
@@ -385,8 +454,8 @@ namespace FlagGeneration
 
             if (HasTwoBackgroundColors)
             {
-                Vector2[] topTriangle = new Vector2[] { new Vector2(0, 0), new Vector2(FlagWidth, 0), FlagCenter };
-                Vector2[] botTriangle = new Vector2[] { new Vector2(0, FlagHeight), FlagCenter, new Vector2(FlagWidth, FlagHeight) };
+                Vector2[] topTriangle = new Vector2[] { new Vector2(0, 0), new Vector2(AreaWidth, 0), AreaCenter };
+                Vector2[] botTriangle = new Vector2[] { new Vector2(0, AreaHeight), AreaCenter, new Vector2(AreaWidth, AreaHeight) };
                 DrawPolygon(Svg, topTriangle, BackgroundColor2);
                 DrawPolygon(Svg, botTriangle, BackgroundColor2);
             }
@@ -408,23 +477,23 @@ namespace FlagGeneration
                 Color symbolColor = candidateColors[R.Next(0, candidateColors.Count)];
                 Color symbolColorSecondary = ColorManager.GetSecondaryColor(symbolColor, FlagColors);
 
-                float symbolMaxSize = FlagHeight * 0.5f - CrossWidth * 0.8f;
+                float symbolMaxSize = AreaHeight * 0.5f - CrossWidth * 0.8f;
                 float symbolMinSize = symbolMaxSize * 0.5f;
                 float symbolSize = RandomRange(symbolMinSize, symbolMaxSize);
 
-                float left = (FlagWidth / 2 - CrossWidth * 1.5f) / 2;
-                float right = FlagWidth - ((FlagWidth / 2 - CrossWidth * 1.5f) / 2);
+                float left = (AreaWidth / 2 - CrossWidth * 1.5f) / 2;
+                float right = AreaWidth - ((AreaWidth / 2 - CrossWidth * 1.5f) / 2);
 
-                symbol.Draw(Svg, new Vector2(left, FlagCenter.Y), symbolSize, 0f, symbolColor, symbolColorSecondary);
-                symbol.Draw(Svg, new Vector2(right, FlagCenter.Y), symbolSize, 0f, symbolColor, symbolColorSecondary);
+                symbol.Draw(Svg, new Vector2(left, AreaCenter.Y), symbolSize, 0f, symbolColor, symbolColorSecondary);
+                symbol.Draw(Svg, new Vector2(right, AreaCenter.Y), symbolSize, 0f, symbolColor, symbolColorSecondary);
             }
         }
         private void DrawVerticalStripe()
         {
             if (HasTwoBackgroundColors)
             {
-                if (R.NextDouble() < 0.3f) DrawRectangle(Svg, 0, 0, FlagWidth, FlagHeight / 2, BackgroundColor2);
-                else DrawRectangle(Svg, 0, 0, FlagWidth / 2, FlagHeight, BackgroundColor2);
+                if (R.NextDouble() < 0.3f) DrawRectangle(0, 0, AreaWidth, AreaHeight / 2, BackgroundColor2);
+                else DrawRectangle(0, 0, AreaWidth / 2, AreaHeight, BackgroundColor2);
             }
             DrawOuterVerticalLine();
             DrawCenterCircle();
@@ -434,8 +503,8 @@ namespace FlagGeneration
         {
             if (HasTwoBackgroundColors)
             {
-                if (R.NextDouble() < 0.2f) DrawRectangle(Svg, 0, 0, FlagWidth / 2, FlagHeight, BackgroundColor2);
-                else DrawRectangle(Svg, 0, 0, FlagWidth, FlagHeight / 2, BackgroundColor2);
+                if (R.NextDouble() < 0.2f) DrawRectangle(0, 0, AreaWidth / 2, AreaHeight, BackgroundColor2);
+                else DrawRectangle(0, 0, AreaWidth, AreaHeight / 2, BackgroundColor2);
             }
             DrawOuterHorizontalLine();
             DrawCenterCircle();
@@ -447,12 +516,12 @@ namespace FlagGeneration
             {
                 if (R.NextDouble() < 0.2f)
                 {
-                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(FlagWidth, 0), new Vector2(0, FlagHeight) };
+                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(AreaWidth, 0), new Vector2(0, AreaHeight) };
                     DrawPolygon(Svg, triangle, BackgroundColor2);
                 }
                 else
                 {
-                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(FlagWidth, 0), new Vector2(FlagWidth, FlagHeight) };
+                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(AreaWidth, 0), new Vector2(AreaWidth, AreaHeight) };
                     DrawPolygon(Svg, triangle, BackgroundColor2);
                 }
             }
@@ -466,12 +535,12 @@ namespace FlagGeneration
             {
                 if (R.NextDouble() < 0.2f)
                 {
-                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(FlagWidth, 0), new Vector2(FlagWidth, FlagHeight) };
+                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(AreaWidth, 0), new Vector2(AreaWidth, AreaHeight) };
                     DrawPolygon(Svg, triangle, BackgroundColor2);
                 }
                 else
                 {
-                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(FlagWidth, 0), new Vector2(0, FlagHeight) };
+                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(AreaWidth, 0), new Vector2(0, AreaHeight) };
                     DrawPolygon(Svg, triangle, BackgroundColor2);
                 }
             }
@@ -488,40 +557,40 @@ namespace FlagGeneration
                 double ujColorRng = R.NextDouble();
                 if (ujColorRng < 0.14f) // Left|Right
                 {
-                    DrawRectangle(Svg, 0, 0, FlagWidth / 2, FlagHeight, BackgroundColor2);
+                    DrawRectangle(0, 0, AreaWidth / 2, AreaHeight, BackgroundColor2);
                 }
                 else if (ujColorRng < 0.28f) // Top|Bot
                 {
-                    DrawRectangle(Svg, 0, 0, FlagWidth, FlagHeight / 2, BackgroundColor2);
+                    DrawRectangle(0, 0, AreaWidth, AreaHeight / 2, BackgroundColor2);
                 }
                 else if (ujColorRng < 0.42f) // Diag1
                 {
-                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(FlagWidth, 0), new Vector2(0, FlagHeight) };
+                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(AreaWidth, 0), new Vector2(0, AreaHeight) };
                     DrawPolygon(Svg, triangle, BackgroundColor2);
                 }
                 else if (ujColorRng < 0.57f) // Diag2
                 {
-                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(FlagWidth, 0), new Vector2(FlagWidth, FlagHeight) };
+                    Vector2[] triangle = new Vector2[] { new Vector2(0, 0), new Vector2(AreaWidth, 0), new Vector2(AreaWidth, AreaHeight) };
                     DrawPolygon(Svg, triangle, BackgroundColor2);
                 }
                 else if (ujColorRng < 0.71f) // Bot|Top Triangle
                 {
-                    Vector2[] leftTriangle = new Vector2[] { new Vector2(0, 0), FlagCenter, new Vector2(0, FlagHeight) };
-                    Vector2[] rightTriangle = new Vector2[] { new Vector2(FlagWidth, 0), FlagCenter, new Vector2(FlagWidth, FlagHeight) };
+                    Vector2[] leftTriangle = new Vector2[] { new Vector2(0, 0), AreaCenter, new Vector2(0, AreaHeight) };
+                    Vector2[] rightTriangle = new Vector2[] { new Vector2(AreaWidth, 0), AreaCenter, new Vector2(AreaWidth, AreaHeight) };
                     DrawPolygon(Svg, leftTriangle, BackgroundColor2);
                     DrawPolygon(Svg, rightTriangle, BackgroundColor2);
                 }
                 else if (ujColorRng < 0.85f) // Corners
                 {
-                    DrawRectangle(Svg, 0, 0, FlagWidth / 2, FlagHeight / 2, BackgroundColor2);
-                    DrawRectangle(Svg, FlagCenter.X, FlagCenter.Y, FlagWidth / 2, FlagHeight / 2, BackgroundColor2);
+                    DrawRectangle(0, 0, AreaWidth / 2, AreaHeight / 2, BackgroundColor2);
+                    DrawRectangle(AreaCenter.X, AreaCenter.Y, AreaWidth / 2, AreaHeight / 2, BackgroundColor2);
                 }
                 else // Alternating
                 {
-                    Vector2[] tri1 = new Vector2[] { new Vector2(0, 0), new Vector2(FlagWidth / 2, 0), FlagCenter };
-                    Vector2[] tri2 = new Vector2[] { new Vector2(FlagWidth, 0), new Vector2(FlagWidth, FlagHeight / 2), FlagCenter };
-                    Vector2[] tri3 = new Vector2[] { new Vector2(FlagWidth, FlagHeight), new Vector2(FlagWidth / 2, FlagHeight), FlagCenter };
-                    Vector2[] tri4 = new Vector2[] { new Vector2(0, FlagHeight / 2), new Vector2(0, FlagHeight), FlagCenter };
+                    Vector2[] tri1 = new Vector2[] { new Vector2(0, 0), new Vector2(AreaWidth / 2, 0), AreaCenter };
+                    Vector2[] tri2 = new Vector2[] { new Vector2(AreaWidth, 0), new Vector2(AreaWidth, AreaHeight / 2), AreaCenter };
+                    Vector2[] tri3 = new Vector2[] { new Vector2(AreaWidth, AreaHeight), new Vector2(AreaWidth / 2, AreaHeight), AreaCenter };
+                    Vector2[] tri4 = new Vector2[] { new Vector2(0, AreaHeight / 2), new Vector2(0, AreaHeight), AreaCenter };
                     DrawPolygon(Svg, tri1, BackgroundColor2);
                     DrawPolygon(Svg, tri2, BackgroundColor2);
                     DrawPolygon(Svg, tri3, BackgroundColor2);
@@ -587,7 +656,7 @@ namespace FlagGeneration
                 if (HasInnerCross) candidateColors.Add(CrossColor);
                 if (HasInnerCross && candidateColors.Contains(InnerCrossColor)) candidateColors.Remove(InnerCrossColor);
                 CoatOfArmsPrimaryColor = candidateColors[R.Next(0, candidateColors.Count)];
-                ApplyCoatOfArms(Svg);
+                ApplyCoatOfArms();
             }
         }
 
@@ -598,74 +667,74 @@ namespace FlagGeneration
             InnerCrossWidthRel *= factor;
             InnerCrossWidth *= factor;
 
-            CrossWidthDiagX = FlagWidth * CrossWidthRel * DIAG_WIDTH_FACTOR;
-            CrossWidthDiagY = FlagHeight * CrossWidthRel * DIAG_WIDTH_FACTOR;
-            InnerCrossWidthDiagX = InnerCrossWidthRel * FlagWidth * DIAG_WIDTH_FACTOR;
-            InnerCrossWidthDiagY = InnerCrossWidthRel * FlagHeight * DIAG_WIDTH_FACTOR;
+            CrossWidthDiagX = AreaWidth * CrossWidthRel * DIAG_WIDTH_FACTOR;
+            CrossWidthDiagY = AreaHeight * CrossWidthRel * DIAG_WIDTH_FACTOR;
+            InnerCrossWidthDiagX = InnerCrossWidthRel * AreaWidth * DIAG_WIDTH_FACTOR;
+            InnerCrossWidthDiagY = InnerCrossWidthRel * AreaHeight * DIAG_WIDTH_FACTOR;
         }
 
         private void DrawOuterVerticalLine()
         {
-            DrawRectangle(Svg, CrossCenter.X - CrossWidth / 2, 0, CrossWidth, FlagHeight, CrossColor);
+            DrawRectangle(CrossCenter.X - CrossWidth / 2, 0, CrossWidth, AreaHeight, CrossColor);
             if (HasStraightModifiedLines)
             {
-                EnhanceLine(Svg, new Vector2(CrossCenter.X, 0), CrossCenter, CrossWidth, LineModifier, (int)(Math.Round((FlagHeight / FlagWidth) * NumModifyRepeats / 2)), ModifierSize, CrossColor);
-                EnhanceLine(Svg, new Vector2(CrossCenter.X, FlagHeight), CrossCenter, CrossWidth, LineModifier, (int)(Math.Round((FlagHeight / FlagWidth) * NumModifyRepeats / 2)), ModifierSize, CrossColor);
+                EnhanceLine(Svg, new Vector2(CrossCenter.X, 0), CrossCenter, CrossWidth, LineModifier, (int)(Math.Round((AreaHeight / AreaWidth) * NumModifyRepeats / 2)), ModifierSize, CrossColor);
+                EnhanceLine(Svg, new Vector2(CrossCenter.X, AreaHeight), CrossCenter, CrossWidth, LineModifier, (int)(Math.Round((AreaHeight / AreaWidth) * NumModifyRepeats / 2)), ModifierSize, CrossColor);
             }
         }
         private void DrawInnerVerticalLine()
         {
-            if (HasInnerCross) DrawRectangle(Svg, CrossCenter.X - InnerCrossWidth / 2, 0, InnerCrossWidth, FlagHeight, InnerCrossColor);
+            if (HasInnerCross) DrawRectangle(CrossCenter.X - InnerCrossWidth / 2, 0, InnerCrossWidth, AreaHeight, InnerCrossColor);
         }
 
         private void DrawOuterHorizontalLine()
         {
-            DrawRectangle(Svg, 0, CrossCenter.Y - CrossWidth / 2, FlagWidth, CrossWidth, CrossColor);
+            DrawRectangle(0, CrossCenter.Y - CrossWidth / 2, AreaWidth, CrossWidth, CrossColor);
             if (HasStraightModifiedLines)
             {
-                EnhanceLine(Svg, new Vector2(0, FlagCenter.Y), CrossCenter, CrossWidth, LineModifier, ChosenStyle == Style.Nordic ? (int)(NumModifyRepeats * NORDIC_SHIFT_FACTOR) : NumModifyRepeats / 2, ModifierSize, CrossColor);
-                EnhanceLine(Svg, new Vector2(FlagWidth, FlagCenter.Y), CrossCenter, CrossWidth, LineModifier, ChosenStyle == Style.Nordic ? (int)(NumModifyRepeats * (1 - NORDIC_SHIFT_FACTOR)) : NumModifyRepeats / 2, ModifierSize, CrossColor);
+                EnhanceLine(Svg, new Vector2(0, AreaCenter.Y), CrossCenter, CrossWidth, LineModifier, ChosenStyle == Style.Nordic ? (int)(NumModifyRepeats * NORDIC_SHIFT_FACTOR) : NumModifyRepeats / 2, ModifierSize, CrossColor);
+                EnhanceLine(Svg, new Vector2(AreaWidth, AreaCenter.Y), CrossCenter, CrossWidth, LineModifier, ChosenStyle == Style.Nordic ? (int)(NumModifyRepeats * (1 - NORDIC_SHIFT_FACTOR)) : NumModifyRepeats / 2, ModifierSize, CrossColor);
             }
         }
         private void DrawInnerHorizontalLine()
         {
-            if(HasInnerCross) DrawRectangle(Svg, 0, FlagHeight / 2 - InnerCrossWidth / 2, FlagWidth, InnerCrossWidth, InnerCrossColor);
+            if(HasInnerCross) DrawRectangle(0, AreaHeight / 2 - InnerCrossWidth / 2, AreaWidth, InnerCrossWidth, InnerCrossColor);
         }
 
         private void DrawOuterDiag1()
         {
-            Vector2[] cross1Vertices = new Vector2[] { new Vector2(0, 0), new Vector2(CrossWidthDiagX, 0), new Vector2(FlagWidth, FlagHeight - CrossWidthDiagY), new Vector2(FlagWidth, FlagHeight), new Vector2(FlagWidth - CrossWidthDiagX, FlagHeight), new Vector2(0, CrossWidthDiagY) };
+            Vector2[] cross1Vertices = new Vector2[] { new Vector2(0, 0), new Vector2(CrossWidthDiagX, 0), new Vector2(AreaWidth, AreaHeight - CrossWidthDiagY), new Vector2(AreaWidth, AreaHeight), new Vector2(AreaWidth - CrossWidthDiagX, AreaHeight), new Vector2(0, CrossWidthDiagY) };
             DrawPolygon(Svg, cross1Vertices, CrossColor);
             if (HasDiagonalModifiedLines)
             {
-                EnhanceLine(Svg, Vector2.Zero, FlagCenter, CrossWidth, LineModifier, NumModifyRepeats / 2, ModifierSize, CrossColor);
-                EnhanceLine(Svg, FlagDimensions, FlagCenter, CrossWidth, LineModifier, NumModifyRepeats / 2, ModifierSize, CrossColor);
+                EnhanceLine(Svg, Vector2.Zero, AreaCenter, CrossWidth, LineModifier, NumModifyRepeats / 2, ModifierSize, CrossColor);
+                EnhanceLine(Svg, FlagDimensions, AreaCenter, CrossWidth, LineModifier, NumModifyRepeats / 2, ModifierSize, CrossColor);
             }
         }
         private void DrawInnerDiag1()
         {
             if(HasInnerCross)
             {
-                Vector2[] innerCross1Vertices = new Vector2[] { new Vector2(0, 0), new Vector2(InnerCrossWidthDiagX, 0), new Vector2(FlagWidth, FlagHeight - InnerCrossWidthDiagY), new Vector2(FlagWidth, FlagHeight), new Vector2(FlagWidth - InnerCrossWidthDiagX, FlagHeight), new Vector2(0, InnerCrossWidthDiagY) };
+                Vector2[] innerCross1Vertices = new Vector2[] { new Vector2(0, 0), new Vector2(InnerCrossWidthDiagX, 0), new Vector2(AreaWidth, AreaHeight - InnerCrossWidthDiagY), new Vector2(AreaWidth, AreaHeight), new Vector2(AreaWidth - InnerCrossWidthDiagX, AreaHeight), new Vector2(0, InnerCrossWidthDiagY) };
                 DrawPolygon(Svg, innerCross1Vertices, InnerCrossColor);
             }
         }
         
         private void DrawOuterDiag2()
         {
-            Vector2[] cross2Vertices = new Vector2[] { new Vector2(0, FlagHeight), new Vector2(0, FlagHeight - CrossWidthDiagY), new Vector2(FlagWidth - CrossWidthDiagX, 0), new Vector2(FlagWidth, 0), new Vector2(FlagWidth, CrossWidthDiagY), new Vector2(CrossWidthDiagX, FlagHeight) };
+            Vector2[] cross2Vertices = new Vector2[] { new Vector2(0, AreaHeight), new Vector2(0, AreaHeight - CrossWidthDiagY), new Vector2(AreaWidth - CrossWidthDiagX, 0), new Vector2(AreaWidth, 0), new Vector2(AreaWidth, CrossWidthDiagY), new Vector2(CrossWidthDiagX, AreaHeight) };
             DrawPolygon(Svg, cross2Vertices, CrossColor);
             if (HasDiagonalModifiedLines)
             {
-                EnhanceLine(Svg, new Vector2(0, FlagHeight), FlagCenter, CrossWidth, LineModifier, NumModifyRepeats / 2, ModifierSize * 1.25f, CrossColor);
-                EnhanceLine(Svg, new Vector2(FlagWidth, 0), FlagCenter, CrossWidth, LineModifier, NumModifyRepeats / 2, ModifierSize * 1.25f, CrossColor);
+                EnhanceLine(Svg, new Vector2(0, AreaHeight), AreaCenter, CrossWidth, LineModifier, NumModifyRepeats / 2, ModifierSize * 1.25f, CrossColor);
+                EnhanceLine(Svg, new Vector2(AreaWidth, 0), AreaCenter, CrossWidth, LineModifier, NumModifyRepeats / 2, ModifierSize * 1.25f, CrossColor);
             }
         }
         private void DrawInnerDiag2()
         {
             if(HasInnerCross)
             {
-                Vector2[] innerCross2Vertices = new Vector2[] { new Vector2(0, FlagHeight), new Vector2(0, FlagHeight - InnerCrossWidthDiagY), new Vector2(FlagWidth - InnerCrossWidthDiagX, 0), new Vector2(FlagWidth, 0), new Vector2(FlagWidth, InnerCrossWidthDiagY), new Vector2(InnerCrossWidthDiagX, FlagHeight) };
+                Vector2[] innerCross2Vertices = new Vector2[] { new Vector2(0, AreaHeight), new Vector2(0, AreaHeight - InnerCrossWidthDiagY), new Vector2(AreaWidth - InnerCrossWidthDiagX, 0), new Vector2(AreaWidth, 0), new Vector2(AreaWidth, InnerCrossWidthDiagY), new Vector2(InnerCrossWidthDiagX, AreaHeight) };
                 DrawPolygon(Svg, innerCross2Vertices, InnerCrossColor);
             }
         }
@@ -680,7 +749,7 @@ namespace FlagGeneration
         }
         private void DrawJaggedCenterSquare()
         {
-            if (HasStraightModifiedLines && LineModifier == LineModifierType.Rectangles) DrawRectangle(Svg, CrossCenter.X - CrossWidth / 2 - ModifierSize, CrossCenter.Y - CrossWidth / 2 - ModifierSize, CrossWidth + 2 * ModifierSize, CrossWidth + 2 * ModifierSize, CrossColor);
+            if (HasStraightModifiedLines && LineModifier == LineModifierType.Rectangles) DrawRectangle(CrossCenter.X - CrossWidth / 2 - ModifierSize, CrossCenter.Y - CrossWidth / 2 - ModifierSize, CrossWidth + 2 * ModifierSize, CrossWidth + 2 * ModifierSize, CrossColor);
         }
     }
 }

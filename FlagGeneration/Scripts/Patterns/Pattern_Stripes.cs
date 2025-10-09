@@ -14,15 +14,15 @@ namespace FlagGeneration
     {
         private Dictionary<int, int> NumStripesProbabilities = new Dictionary<int, int>()
         {
-            {2, 60 },
-            {3, 60 },
-            {4, 20 },
-            {5, 30 },
+            {2, 50 },
+            {3, 50 },
+            {4, 15 },
+            {5, 25 },
             {6, 5 },
             {7, 10 },
-            {9, 5 },
+            {9, 8 },
             {11, 5},
-            {13, 5}
+            {13, 8}
         };
 
         public enum StripeDirectionType
@@ -62,6 +62,9 @@ namespace FlagGeneration
         private const float MID_STRIPE_SYMBOLS_CHANCE = 0.5f; // Chance that instead of a coat of arms, the mid stripe has multiple instances of symbols
         private const int MID_STRIPE_SYMBOLS_MIN_AMOUNT = 2;
         private const int MID_STRIPE_SYMBOLS_MAX_AMOUNT = 5;
+
+        private const float TOP_LEFT_RECT_CONTENT_CHANCE = 0.7f; // % Chance that top left rect overlay is filled with some content
+        private const float TOP_LEFT_RECT_HAS_STRIPE_COLOR_CHANCE = 0.3f; // % that top left rect overlay has the same color as a stripe (only applicable on alternating colors with many stripes)
 
         private const float LEFT_TRIANGLE_MIN_WIDTH = 0.2f; // Relative to flag width
         private const float LEFT_TRIANGLE_MAX_WIDTH = 0.6f; // Relative to flag width
@@ -139,7 +142,7 @@ namespace FlagGeneration
             {
                 float stripeSize = stripeSizes[i];
                 
-                DrawRectangle(Svg,
+                DrawRectangle(
                     StripeDirection == StripeDirectionType.Horizontal ? 0 : curRel * FlagWidth,
                     StripeDirection == StripeDirectionType.Horizontal ? curRel * FlagHeight : 0,
                     StripeDirection == StripeDirectionType.Horizontal ? FlagWidth : FlagWidth * stripeSize,
@@ -231,7 +234,7 @@ namespace FlagGeneration
                 candidateColors.Add(ColorManager.GetRandomColor(forbiddenCoaColors));
                 CoatOfArmsPrimaryColor = candidateColors[R.Next(0, candidateColors.Count)];
 
-                ApplyCoatOfArms(Svg);
+                ApplyCoatOfArms();
             }
         }
 
@@ -241,50 +244,50 @@ namespace FlagGeneration
         private void DrawTopLeftRectOverlay(Color[] stripeColors, float[] stripeSizes)
         {
             List<Color> forbiddenColors = new List<Color>();
-            for (int i = 0; i <= NumStripes / 2; i++) forbiddenColors.Add(stripeColors[i]);
-            Color squareColor = ColorManager.GetRandomColor(forbiddenColors);
+            for (int i = 0; i <= NumStripes / 2; i++) forbiddenColors.Add(stripeColors[i]); // Disallow stripe colors for overay
+            Color rectColor = ColorManager.GetRandomColor(forbiddenColors);
+
+            // Chance that the rectangle has the same color as a stripe (only applicable on alternating colors with many stripes)
+            if (FlagColors.Count == 2 && NumStripes >= 6 && R.NextDouble() < TOP_LEFT_RECT_HAS_STRIPE_COLOR_CHANCE)
+            {
+                rectColor = R.NextDouble() < 0.5f ? FlagColors[0] : FlagColors[1];
+            }
 
             float rectHeight = FlagHeight * 0.5f;
             float rectWidth = FlagWidth * 0.5f;
+
+            // Adjust size if stripes are uneven
             if (!EvenStripes)
             {
+                // Calculate how many stripes the rectangle should cover
+                int numStripesToCover = (NumStripes / 2);
+                if (R.NextDouble() < 0.5f) numStripesToCover += 1; // Randomly include the middle stripe in the height calculation
+
+                // Calculate size
                 if (StripeDirection == StripeDirectionType.Horizontal)
                 {
                     rectHeight = 0;
-                    for (int i = 0; i < (stripeSizes.Length / 2) + 1; i++) rectHeight += stripeSizes[i] * FlagHeight;
+                    for (int i = 0; i < numStripesToCover; i++) rectHeight += stripeSizes[i] * FlagHeight;
                 }
                 else // Vertical
                 {
                     rectWidth = 0;
-                    for (int i = 0; i < (stripeSizes.Length / 2) + 1; i++) rectWidth += stripeSizes[i] * FlagWidth;
+                    for (int i = 0; i < numStripesToCover; i++) rectWidth += stripeSizes[i] * FlagWidth;
                 }
-
             }
-            DrawRectangle(Svg, 0, 0, rectWidth, rectHeight, squareColor);
+            
+            Rectangle rect = DrawRectangle(0, 0, rectWidth, rectHeight, rectColor);
 
-            // Coa (33% symbols, 33% coa, 33% nothing)
-            float coaRng = (float)R.NextDouble();
-
-            if (coaRng < 0.33f)
+            if (R.NextDouble() < TOP_LEFT_RECT_CONTENT_CHANCE)
             {
-                List<Color> candidateColors = new List<Color>();
-                foreach (Color c in stripeColors) if (!candidateColors.Contains(c)) candidateColors.Add(c);
-                candidateColors.Add(ColorManager.GetRandomColor(new List<Color>() { squareColor }));
-                Color symbolColor = candidateColors[R.Next(0, candidateColors.Count)];
-                FillRectangleWithSymbols(Svg, symbolColor, new Vector2(0, 0), rectWidth, rectHeight);
-            }
-            else if (coaRng < 0.66f)
-            {
-                CoatOfArmsPosition = new Vector2(rectWidth * 0.5f, rectHeight * 0.5f);
-                float minCoaSize = rectHeight * 0.5f;
-                float maxCoaSize = rectHeight;
-                CoatOfArmsSize = RandomRange(minCoaSize, maxCoaSize);
-                List<Color> candidateColors = new List<Color>();
-                foreach (Color c in stripeColors) if (!candidateColors.Contains(c)) candidateColors.Add(c);
-                candidateColors.Add(ColorManager.GetRandomColor(new List<Color>() { squareColor }));
-                CoatOfArmsPrimaryColor = candidateColors[R.Next(0, candidateColors.Count)];
+                // Set content color chances
+                Dictionary<Color, int> contentColorChances = new Dictionary<Color, int>();
+                foreach (Color c in stripeColors) if (c != rectColor) contentColorChances[c] = 100; // Each stripe color has a chance of 100
+                contentColorChances[ColorManager.GetRandomColor(new List<Color>() { rectColor })] = 50; // Set the chance of a random color that is not the square color to 50
+                rect.SetContentColors(contentColorChances);
 
-                ApplyCoatOfArms(Svg);
+                // Fill rectangle
+                rect.FillRandomly();
             }
         }
 
@@ -335,7 +338,7 @@ namespace FlagGeneration
 
                 CoatOfArmsPrimaryColor = ColorManager.GetRandomColor(new List<Color>() { triangleColor });
 
-                ApplyCoatOfArms(Svg);
+                ApplyCoatOfArms();
             }
         }
 
@@ -361,7 +364,7 @@ namespace FlagGeneration
 
                 CoatOfArmsPrimaryColor = ColorManager.GetRandomColor(stripeColors.ToList());
 
-                ApplyCoatOfArms(Svg);
+                ApplyCoatOfArms();
             }
         }
 

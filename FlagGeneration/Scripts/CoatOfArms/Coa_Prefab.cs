@@ -17,7 +17,7 @@ namespace FlagGeneration
     /// </summary>
     class Coa_Prefab : CoatOfArms
     {
-        public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float size, Color primaryColor, List<Color> flagColors)
+        public override void OnDraw()
         {
             // Resolve: <exe dir>\Resources\CoatOfArms
             string prefabDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "CoatOfArms");
@@ -36,11 +36,11 @@ namespace FlagGeneration
 
             // Load the SVG from file
             SvgDocument prefab = SvgDocument.Open(chosenPath);
-            prefab.Width = size;
-            prefab.Height = size;
-            prefab.X = pos.X - size / 2;
-            prefab.Y = pos.Y - size / 2;
-            SvgColourServer colServ = new SvgColourServer(primaryColor);
+            prefab.Width = Size;
+            prefab.Height = Size;
+            prefab.X = Position.X - Size / 2;
+            prefab.Y = Position.Y - Size / 2;
+            SvgColourServer colServ = new SvgColourServer(PrimaryColor);
             prefab.Fill = colServ;
             prefab.Stroke = colServ;
             foreach (SvgElement elem in prefab.Children) FillElement(elem, colServ);

@@ -80,7 +80,7 @@ namespace FlagGeneration
             CheckersColor1 = ColorManager.GetRandomColor();
             CheckersColor2 = ColorManager.GetRandomColor(CheckersColor1);
             CheckersColor3 = ColorManager.GetRandomColor(CheckersColor1, CheckersColor2);
-            DrawRectangle(Svg, 0, 0, FlagWidth, FlagHeight, CheckersColor1);
+            DrawRectangle(0, 0, FlagWidth, FlagHeight, CheckersColor1);
 
             Axis axis = AxisChances.GetWeightedRandomElement(R);
 
@@ -125,7 +125,7 @@ namespace FlagGeneration
                         if (specialShift == SpecialShift.XAxis && y % 2 == 1 && numTilesY > 2) xPos -= tileWidth / 2;
                         float yPos = y * tileHeight;
                         if (specialShift == SpecialShift.YAxis && x % 2 == 1 && numTilesX > 2) yPos -= tileHeight / 2;
-                        DrawRectangle(Svg, xPos, yPos, tileWidth, tileHeight, color);
+                        DrawRectangle(xPos, yPos, tileWidth, tileHeight, color);
                     }
                 }
             }
@@ -345,10 +345,9 @@ namespace FlagGeneration
         {
             float xPos = xCoord * tileWidth + tileWidth / 2;
             float yPos = yCoord * tileHeight + tileHeight / 2;
-            Color coaColor = ((xCoord + yCoord) % 2 == 0) ? CheckersColor1 : CheckersColor2;
-            List<Color> otherColors = new List<Color>() { CheckersColor1, CheckersColor2, CheckersColor3 };
-            otherColors.Remove(coaColor);
-            coa.Draw(Svg, this, R, new Vector2(xPos, yPos), coaSize, coaColor, otherColors);
+            Color coaPrimaryColor = ((xCoord + yCoord) % 2 == 0) ? CheckersColor1 : CheckersColor2;
+            Color coaSecondaryColor = ColorManager.GetSecondaryColor(coaPrimaryColor, new List<Color>() { CheckersColor1, CheckersColor2, CheckersColor3 });
+            coa.Draw(this, new Vector2(xPos, yPos), coaSize, coaPrimaryColor, coaSecondaryColor);
         }
 
         /// <summary>
@@ -368,10 +367,9 @@ namespace FlagGeneration
         private void DrawDiagonalCoaOnCheckerField(CoatOfArms coa, float coaSize, float diamondWidth, float diamondHeight, int xCoord, int yCoord, bool halfShift, bool isShifted)
         {
             Vector2 center = GetDiagonalCheckerPosition(xCoord, yCoord, diamondWidth, diamondHeight, halfShift, isShifted, SpecialShift.None);
-            Color coaColor = halfShift ? CheckersColor2 : CheckersColor1;
-            List<Color> otherColors = new List<Color>() { CheckersColor1, CheckersColor2, CheckersColor3 };
-            otherColors.Remove(coaColor);
-            coa.Draw(Svg, this, R, new Vector2(center.X, center.Y), coaSize, coaColor, otherColors);
+            Color coaPrimaryColor = halfShift ? CheckersColor2 : CheckersColor1;
+            Color coaSecondaryColor = ColorManager.GetSecondaryColor(coaPrimaryColor, new List<Color>() { CheckersColor1, CheckersColor2, CheckersColor3 });
+            coa.Draw(this, new Vector2(center.X, center.Y), coaSize, coaPrimaryColor, coaSecondaryColor);
         }
 
         /// <summary>

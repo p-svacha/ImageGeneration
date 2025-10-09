@@ -47,7 +47,7 @@ namespace FlagGeneration
                     CoatOfArmsPrimaryColor = ColorManager.GetRandomColor(new List<Color>() { bgColor });
                     minCoaSizeRel = 0.6f;
                     maxCoaSizeRel = 0.95f;
-                    DrawRectangle(Svg, 0, 0, FlagWidth, FlagHeight, bgColor);
+                    DrawRectangle(0, 0, FlagWidth, FlagHeight, bgColor);
                     break;
 
                 case Style.Frame:
@@ -59,9 +59,9 @@ namespace FlagGeneration
 
                     float frameHeightRel = RandomRange(MIN_FRAME_SIZE, MAX_FRAME_SIZE);
                     float frameSize = frameHeightRel * FlagHeight;
-                    DrawRectangle(Svg, 0, 0, FlagWidth, FlagHeight, bgColor);
+                    DrawRectangle(0, 0, FlagWidth, FlagHeight, bgColor);
                     // Frame
-                    DrawRectangle(Svg, frameSize, frameSize, FlagWidth - 2*frameSize, FlagHeight - 2*frameSize, secColor);
+                    DrawRectangle(frameSize, frameSize, FlagWidth - 2*frameSize, FlagHeight - 2*frameSize, secColor);
 
                     minCoaSizeRel = 0.3f;
                     maxCoaSizeRel = 1f - (2f * frameHeightRel);
@@ -78,7 +78,7 @@ namespace FlagGeneration
                     float frameSizeYRel = RandomRange(0f, MAX_DIAMOND_FRAME_SIZE);
                     float frameSizeX = frameSizeXRel * FlagWidth;
                     float frameSizeY = frameSizeYRel * FlagHeight;
-                    DrawRectangle(Svg, 0, 0, FlagWidth, FlagHeight, bgColor);
+                    DrawRectangle(0, 0, FlagWidth, FlagHeight, bgColor);
                     // Frame
                     Vector2[] vertices = new Vector2[]
                     {
@@ -100,7 +100,7 @@ namespace FlagGeneration
             float maxCoaSize = FlagHeight * maxCoaSizeRel;
             CoatOfArmsSize = RandomRange(minCoaSize, maxCoaSize);
 
-            ApplyCoatOfArms(Svg);
+            ApplyCoatOfArms();
         }
     }
 }

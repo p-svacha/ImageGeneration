@@ -46,20 +46,21 @@ namespace FlagGeneration
         };
 
         // Flag Attributes
-        protected SvgDocument Svg;
-        protected Random R;
+        public SvgDocument Svg;
+        public Random R;
         public ColorManager ColorManager;
         protected const float FlagWidth = FlagGenerator.FLAG_WIDTH;
         protected const float FlagHeight = FlagGenerator.FLAG_HEIGHT;
         protected static Vector2 FlagCenter = new Vector2(FlagWidth / 2f, FlagHeight / 2f);
         protected static Vector2 FlagDimensions = new Vector2(FlagWidth, FlagHeight);
 
-        protected List<Color> FlagColors = new List<Color>(); // Base colors of the flag, without symbols and coat of arms
+        public List<Color> FlagColors = new List<Color>(); // Base colors of the flag, without symbols and coat of arms
 
         // Coat of Arms
-        protected Color CoatOfArmsPrimaryColor;
-        protected Vector2 CoatOfArmsPosition;    // Absolute position
-        protected float CoatOfArmsSize;         // Absolute size
+        public Color CoatOfArmsPrimaryColor;
+        public Color? CoatOfArmsSecondaryColor;
+        public Vector2 CoatOfArmsPosition;    // Absolute position
+        public float CoatOfArmsSize;         // Absolute size
 
         public void ApplyPattern(SvgDocument SvgDocument, Random r)
         {
@@ -72,13 +73,19 @@ namespace FlagGeneration
 
         public abstract void DoApply();
 
-        protected void ApplyCoatOfArms(SvgDocument SvgDocument)
+        /// <summary>
+        /// Draws a random coat of arms according to the values in CoatOfArmsPosition, CoatOfArmsSize and CoatOfArmsPrimaryColor.
+        /// </summary>
+        public void ApplyCoatOfArms()
         {
             CoatOfArms coa = GetRandomCoa();
-            coa.Draw(SvgDocument, this, R, CoatOfArmsPosition, CoatOfArmsSize, CoatOfArmsPrimaryColor, FlagColors);
+            coa.Draw(this, CoatOfArmsPosition, CoatOfArmsSize, CoatOfArmsPrimaryColor, CoatOfArmsSecondaryColor);
         }
 
-        public void DrawRectangle(SvgDocument SvgDocument, float startX, float startY, float width, float height, Color c)
+        /// <summary>
+        /// Draws a rectangle on the flag and returns it as a shape.
+        /// </summary>
+        public Rectangle DrawRectangle(float startX, float startY, float width, float height, Color c)
         {
             AddFlagColor(c);
             SvgRectangle svgRectangle = new SvgRectangle()
@@ -89,7 +96,8 @@ namespace FlagGeneration
                 Height = height,
                 Fill = new SvgColourServer(c)
             };
-            SvgDocument.Children.Add(svgRectangle);
+            Svg.Children.Add(svgRectangle);
+            return new Rectangle(this, startX, startY, width, height, c);
         }
 
         public void DrawPolygon(SvgDocument SvgDocument, Vector2[] vertices, Color c)
@@ -186,7 +194,7 @@ namespace FlagGeneration
 
         protected const float MIN_FILLED_SYMBOL_SIZE = FlagHeight * 0.05f;
         /// <summary>
-        /// Fills a rectangle with apprpriately sized symbols
+        /// Fills a rectangle with apprppriately sized symbols
         /// </summary>
         protected void FillRectangleWithSymbols(SvgDocument Svg, Color color, Vector2 topLeft, float width, float height)
         {

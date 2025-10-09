@@ -11,6 +11,25 @@ namespace FlagGeneration
 {
     public abstract class CoatOfArms
     {
-        public abstract void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float size, Color primaryColor, List<Color> flagColors = null);
+        protected FlagMainPattern Flag;
+        protected SvgDocument Svg => Flag.Svg;
+        protected Random R => Flag.R;
+
+        protected Vector2 Position;
+        protected float Size;
+        protected Color PrimaryColor;
+        protected Color SecondaryColor;
+
+        public void Draw(FlagMainPattern flag, Vector2 pos, float size, Color primaryColor, Color? secondaryColor)
+        {
+            Flag = flag;
+            Position = pos;
+            Size = size;
+            PrimaryColor = primaryColor;
+            SecondaryColor = secondaryColor ?? flag.ColorManager.GetSecondaryColor(primaryColor, flag.FlagColors);
+            OnDraw();
+        }
+
+        public abstract void OnDraw();
     }
 }

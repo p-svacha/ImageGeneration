@@ -26,7 +26,7 @@ namespace FlagGeneration
             { FrameType.Star, 50 }
         };
 
-        public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float size, Color primaryColor, List<Color> flagColors)
+        public override void OnDraw()
         {
             float coaSize = 0f;
 
@@ -35,15 +35,15 @@ namespace FlagGeneration
             switch(chosenFrameType)
             {
                 case FrameType.Circle:
-                    flag.DrawCircle(Svg, pos, size/2, primaryColor);
-                    coaSize = size * 0.8f;
+                    Flag.DrawCircle(Svg, Position, Size/2, PrimaryColor);
+                    coaSize = Size * 0.8f;
                     break;
 
                 case FrameType.Star:
                     int numCorners = R.Next(17) + 8;
                     float startAngle = 180;
-                    float outerRadius = size * 0.5f;
-                    float innerRadius = outerRadius * flag.RandomRange(0.6f, 0.95f);
+                    float outerRadius = Size * 0.5f;
+                    float innerRadius = outerRadius * Flag.RandomRange(0.6f, 0.95f);
 
                     int numVertices = numCorners * 2;
                     Vector2[] vertices = new Vector2[numVertices];
@@ -55,26 +55,26 @@ namespace FlagGeneration
                         float curAngle = startAngle + (i * angleStep);
                         bool outerCorner = i % 2 == 0;
                         float radius = outerCorner ? outerRadius : innerRadius;
-                        float x = pos.X + (float)(radius * Math.Sin(DegreeToRadian(curAngle)));
-                        float y = pos.Y + (float)(radius * Math.Cos(DegreeToRadian(curAngle)));
+                        float x = Position.X + (float)(radius * Math.Sin(DegreeToRadian(curAngle)));
+                        float y = Position.Y + (float)(radius * Math.Cos(DegreeToRadian(curAngle)));
                         vertices[i] = new Vector2(x, y);
                     }
 
-                    flag.DrawPolygon(Svg, vertices, primaryColor);
+                    Flag.DrawPolygon(Svg, vertices, PrimaryColor);
 
                     coaSize = innerRadius * 2 * 0.8f;
                     break;
             }
 
             // Draw COA inside frame
-            if (flagColors == null) flagColors = new List<Color>();
-            if (flagColors.Contains(primaryColor)) flagColors.Remove(primaryColor);
-            flagColors.Add(flag.ColorManager.GetRandomColor(flagColors));
+            if (Flag.FlagColors == null) Flag.FlagColors = new List<Color>();
+            if (Flag.FlagColors.Contains(PrimaryColor)) Flag.FlagColors.Remove(PrimaryColor);
+            Flag.FlagColors.Add(Flag.ColorManager.GetRandomColor(Flag.FlagColors));
 
-            Color coaColor = flagColors[R.Next(0, flagColors.Count)];
-            List<Color> coaSecondaryColors = flagColors.Except(new List<Color>() { coaColor }).ToList();
-            CoatOfArms coa = flag.GetRandomCoa();
-            coa.Draw(Svg, flag, R, pos, coaSize, coaColor, coaSecondaryColors);
+            Color innerCoaPrimaryColor = Flag.FlagColors[R.Next(0, Flag.FlagColors.Count)];
+            Color innerCoaSecondaryColor = Flag.ColorManager.GetSecondaryColor(innerCoaPrimaryColor, Flag.FlagColors);
+            CoatOfArms coa = Flag.GetRandomCoa();
+            coa.Draw(Flag, Position, coaSize, innerCoaPrimaryColor, innerCoaSecondaryColor);
         }
     }
 }

@@ -20,28 +20,27 @@ namespace FlagGeneration
 
         private const float STATIC_ANGLE_CHANCE = 0.4f; 
 
-        public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float size, Color primaryColor, List<Color> flagColors)
+        public override void OnDraw()
         {
-            Symbol symbol = flag.GetRandomSymbol();
-            Color secondaryColor = flag.ColorManager.GetSecondaryColor(primaryColor, flagColors);
+            Symbol symbol = Flag.GetRandomSymbol();
 
             bool hasStaticAngle = R.NextDouble() < STATIC_ANGLE_CHANCE;
 
-            int numSymbols = flag.RandomRange(MIN_SYMBOLS, MAX_SYMBOLS);
-            float minSymbolSize = size * 0.1f + (Math.Min((MAX_SYMBOLS - numSymbols), 10) * size * 0.02f);
-            float maxSymbolSize = size * 0.1f + (Math.Min((MAX_SYMBOLS - numSymbols), 10) * size * 0.02f);
-            float symbolSize = flag.RandomRange(minSymbolSize, maxSymbolSize);
+            int numSymbols = Flag.RandomRange(MIN_SYMBOLS, MAX_SYMBOLS);
+            float minSymbolSize = Size * 0.1f + (Math.Min((MAX_SYMBOLS - numSymbols), 10) * Size * 0.02f);
+            float maxSymbolSize = Size * 0.1f + (Math.Min((MAX_SYMBOLS - numSymbols), 10) * Size * 0.02f);
+            float symbolSize = Flag.RandomRange(minSymbolSize, maxSymbolSize);
             float angleStep = 360f / numSymbols;
-            float radius = size * 0.5f - symbolSize * 0.5f;
+            float radius = Size * 0.5f - symbolSize * 0.5f;
 
             int startAngle = R.Next(0, 3) * 90;
 
             for(int i = 0; i < numSymbols; i++)
             {
                 float angle = startAngle + i * angleStep;
-                Vector2 position = Geometry.GetPointOnCircle(pos, radius, angle);
+                Vector2 position = Geometry.GetPointOnCircle(Position, radius, angle);
                 float symbolAngle = hasStaticAngle ? 0 : angle;
-                symbol.Draw(Svg, position, symbolSize, symbolAngle, primaryColor, secondaryColor);
+                symbol.Draw(Svg, position, symbolSize, symbolAngle, PrimaryColor, SecondaryColor);
             }
         }
     }

@@ -68,7 +68,7 @@ namespace FlagGeneration
             int numSymbols = NumSymbols.GetWeightedRandomElement(R);
             bool hasSymbols = numSymbols > 0;
 
-            DrawRectangle(Svg, 0, 0, FlagWidth, FlagHeight, backgroundColor);
+            DrawRectangle(0, 0, FlagWidth, FlagHeight, backgroundColor);
 
             // Stripes (when there are no symbols there are always stripes)
             int minStripes = hasSymbols ? MIN_STRIPES : 1;
@@ -147,7 +147,7 @@ namespace FlagGeneration
                 float minCoaSize = Math.Min(MIN_COA_SIZE, maxCoaSize);
                 CoatOfArmsSize = RandomRange(minCoaSize, maxCoaSize);
 
-                ApplyCoatOfArms(Svg);
+                ApplyCoatOfArms();
             }
         }
 

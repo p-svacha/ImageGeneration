@@ -17,12 +17,12 @@ namespace FlagGeneration
         private Dictionary<MainPatternId, int> MainPatterns = new Dictionary<MainPatternId, int>() // New patterns also need to be handled in GetMainPatternFromId()
         {
             { MainPatternId.Stripes, 100 },
-            { MainPatternId.CoaOnly, 60 },
+            { MainPatternId.CoaOnly, 55 },
             { MainPatternId.Diagonal, 15 },
-            { MainPatternId.Cross, 75 },
-            { MainPatternId.ScatteredStripesAndSymbols, 50 },
+            { MainPatternId.Cross, 70 },
+            { MainPatternId.ScatteredStripesAndSymbols, 35 },
             { MainPatternId.Checkers, 40 },
-            { MainPatternId.Rays, 40 }
+            { MainPatternId.Rays, 35 }
         };
 
         public SvgDocument GenerateFlag()

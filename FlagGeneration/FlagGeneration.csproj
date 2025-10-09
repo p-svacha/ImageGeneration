@@ -73,6 +73,7 @@
     <Compile Include="Scripts\CoatOfArms\Coa_Framed.cs" />
     <Compile Include="Scripts\CoatOfArms\Coa_SingleSymbol.cs" />
     <Compile Include="Scripts\CoatOfArms\Coa_Prefab.cs" />
+    <Compile Include="Scripts\Flag.cs" />
     <Compile Include="Scripts\Helper\DictionaryExtensions.cs" />
     <Compile Include="Scripts\Helper\Helper.cs" />
     <Compile Include="Scripts\Patterns\MainPatternId.cs" />
@@ -81,6 +82,7 @@
     <Compile Include="Scripts\Patterns\Pattern_ScatteredStripesAndSymbols.cs" />
     <Compile Include="Scripts\Patterns\Pattern_Cross.cs" />
     <Compile Include="Scripts\Patterns\Pattern_Diagonal.cs" />
+    <Compile Include="Scripts\Shapes\Rectangle.cs" />
     <Compile Include="Scripts\Symbol\SymbolId.cs" />
     <Compile Include="Scripts\Symbol\Symbol_Cross.cs" />
     <Compile Include="Scripts\Symbol\Symbol_Circle.cs" />
@@ -116,12 +118,11 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
-  <!-- Copy license and instructions to output -->
+    <!-- Copy license and instructions to output -->
     <Content Include="..\LICENSE">
       <Link>LICENSE</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-
     <Content Include="instructions.txt">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

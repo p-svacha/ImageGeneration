@@ -34,7 +34,7 @@ namespace FlagGeneration
             return candidateRules.GetWeightedRandomElement(R);
         }
 
-        public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float size, Color primaryColor, List<Color> flagColors = null)
+        public override void OnDraw()
         {
             Reset();
 
@@ -49,7 +49,7 @@ namespace FlagGeneration
                 {
                     foreach (Shape s in Shapes.Where(x => x.Type == ShapeType.Empty)) s.Type = ShapeType.EmptyLeaf;
                 }
-                ApplyRandomRule(Svg, flag, R, primaryColor);
+                ApplyRandomRule(Svg, Flag, R, PrimaryColor);
                 counter++;
             }
 
@@ -58,11 +58,11 @@ namespace FlagGeneration
             float symbolMinY = Shapes.Where(x => !x.IsEmpty).Min(x => x.Position.Y - x.Dimensions.Y / 2);
             float symbolMaxY = Shapes.Where(x => !x.IsEmpty).Max(x => x.Position.Y + x.Dimensions.Y / 2);
             float symbolSize = Math.Max(symbolMaxX - symbolMinX, symbolMaxY - symbolMinY);
-            float scaleFactor = size / symbolSize;
+            float scaleFactor = Size / symbolSize;
             Vector2 symbolCenter = new Vector2((symbolMinX + symbolMaxX) / 2, (symbolMinY + symbolMaxY) / 2);
 
             // Console.WriteLine("Depth: " + depth + ", Center: " + symbolCenter + ", Dimensions: " + symbolMinX + "/" + symbolMinY + " => " + symbolMaxX + "/" + symbolMaxY + ": " + symbolSize);
-            foreach (Shape s in Shapes.Where(x => !x.IsEmpty)) s.Draw(Svg, flag, R, pos - (symbolCenter * scaleFactor / 2), scaleFactor, primaryColor);
+            foreach (Shape s in Shapes.Where(x => !x.IsEmpty)) s.Draw(Svg, Flag, R, Position - (symbolCenter * scaleFactor / 2), scaleFactor, PrimaryColor);
         }
 
         private void Reset()

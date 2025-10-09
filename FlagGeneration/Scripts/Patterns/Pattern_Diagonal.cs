@@ -79,7 +79,7 @@ namespace FlagGeneration
                     }
 
                     // Coa
-                    if (R.NextDouble() < SPLIT_COA_CHANCE) ApplyCoatOfArms(Svg);
+                    if (R.NextDouble() < SPLIT_COA_CHANCE) ApplyCoatOfArms();
                     break;
             }
 
