@@ -14,15 +14,15 @@ namespace FlagGeneration
 
         static Random R = new Random();
 
-        private Dictionary<FlagMainPattern, int> MainPatterns = new Dictionary<FlagMainPattern, int>()
+        private Dictionary<MainPatternId, int> MainPatterns = new Dictionary<MainPatternId, int>() // New patterns also need to be handled in GetMainPatternFromId()
         {
-            { new Pattern_Stripes(), 9000 },
-            { new Pattern_CoaOnly(), 60 },
-            { new Pattern_Diagonal(), 15 },
-            { new Pattern_Cross(), 75 },
-            { new Pattern_ScatteredStripesAndSymbols(), 50 },
-            { new Pattern_Checkers(), 40 },
-            { new Pattern_Rays(), 40 }
+            { MainPatternId.Stripes, 90 },
+            { MainPatternId.CoaOnly, 60 },
+            { MainPatternId.Diagonal, 15 },
+            { MainPatternId.Cross, 75 },
+            { MainPatternId.ScatteredStripesAndSymbols, 50 },
+            { MainPatternId.Checkers, 40 },
+            { MainPatternId.Rays, 40 }
         };
 
         public SvgDocument GenerateFlag()
@@ -33,7 +33,8 @@ namespace FlagGeneration
                 Height = FLAG_HEIGHT
             };
 
-            FlagMainPattern mainPattern = MainPatterns.GetWeightedRandomElement(R);
+            MainPatternId mainPatternId = MainPatterns.GetWeightedRandomElement(R);
+            FlagMainPattern mainPattern = GetMainPatternFromId(mainPatternId);
             mainPattern.ApplyPattern(SvgDoc, R);
 
             return SvgDoc;
@@ -43,6 +44,29 @@ namespace FlagGeneration
         {
             R = new Random(seed);
             return GenerateFlag();
+        }
+
+        private FlagMainPattern GetMainPatternFromId(MainPatternId id)
+        {
+            switch(id)
+            {
+                case MainPatternId.Checkers:
+                    return new Pattern_Checkers();
+                case MainPatternId.CoaOnly:
+                    return new Pattern_CoaOnly();
+                case MainPatternId.Cross:
+                    return new Pattern_Cross();
+                case MainPatternId.Diagonal:
+                    return new Pattern_Diagonal();
+                case MainPatternId.Rays:
+                    return new Pattern_Rays();
+                case MainPatternId.ScatteredStripesAndSymbols:
+                    return new Pattern_ScatteredStripesAndSymbols();
+                case MainPatternId.Stripes:
+                    return new Pattern_Stripes();
+                default:
+                    throw new Exception("Unknown MainPatternId: " + id.ToString());
+            }
         }
     }
 }

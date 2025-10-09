@@ -32,7 +32,7 @@ namespace FlagGeneration
         }
         private Dictionary<StripeDirectionType, int> StripeDirectionProbabilities = new Dictionary<StripeDirectionType, int>()
         {
-            {StripeDirectionType.Horizontal, 6000 },
+            {StripeDirectionType.Horizontal, 60 },
             {StripeDirectionType.Vertical, 40 }
         };
 
@@ -46,7 +46,7 @@ namespace FlagGeneration
         private Dictionary<OverlayType, int> OverlaysProbabilities = new Dictionary<OverlayType, int>()
         {
             {OverlayType.None, 100 },
-            {OverlayType.TopLeftRect, 5000 },
+            {OverlayType.TopLeftRect, 50 },
             {OverlayType.LeftTriangle, 50 },
             {OverlayType.Antigua, 5 }
         };
@@ -114,7 +114,8 @@ namespace FlagGeneration
             }
 
             float[] stripeSizes = new float[NumStripes]; // Stripe size (0-1)
-            
+
+            // Check if a wide mid stripe should be applied
             if (!EvenStripes && R.NextDouble() < WIDE_MID_STRIPE_CHANCE)
             {
                 HasWideMidStripe = true;
@@ -381,16 +382,19 @@ namespace FlagGeneration
                     return true;
 
                 case OverlayType.LeftTriangle:
-                    return StripeDirection == StripeDirectionType.Horizontal;
+                    if (StripeDirection != StripeDirectionType.Horizontal) return false;
+                    return true;
 
                 case OverlayType.TopLeftRect:
-                    return !HasWideMidStripe && !(StripeDirection == StripeDirectionType.Vertical && NumStripes == 3);
+                    if (HasWideMidStripe) return false;
+                    if (StripeDirection == StripeDirectionType.Vertical && NumStripes == 3) return false;
+                    return true;
 
                 case OverlayType.Antigua:
                     return true;
 
                 default:
-                    throw new Exception("Overlaytype not handled");
+                    throw new Exception("OverlayType not handled");
             }
         }
 
