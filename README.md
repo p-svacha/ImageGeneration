@@ -33,6 +33,12 @@ Examples (default Windows terminal):
 - To generate a single flag as a png with the seed 1312 in the current directory, run the command line with: `FlagGeneration.exe . s 1312 png`
 - To generate 10 random flags as svg's in the current directory, run the command line with: `FlagGeneration.exe . m 10 svg`
 
+### Customizing predefined symbols
+Flags can contain various symbols. Sometimes these symbols are procedurally generated, but there is also a chance that a symbol of a predefined set can appear.
+
+These predefined symbols are defined as `.svg` Files and are located in the `Resources/CoatOfArms/` directory. A set of around 200 predefined symbols is already included in the project.
+
+The set of predefined symbols that can appear in flags can be easily customized by just changing the content of the `Resources/CoatOfArms/` directory. All files in there can appear in flags with an equal chance.
 
 # Mandala Generator
 A generator to create mandalas. It is a windowed application. So to try it, simply run ../ImageGeneration/SvgMandalaGeneration/bin/Release/MandalaGeneration.exe
