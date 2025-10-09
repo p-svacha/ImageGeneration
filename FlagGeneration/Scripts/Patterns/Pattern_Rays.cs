@@ -102,12 +102,12 @@ namespace FlagGeneration
 
         public override void DoApply()
         {
-            int numRays = GetWeightedRandomInt(NumRays);
-            RayOrigin rayOrigin = GetWeightedRandomEnum<RayOrigin>(RayOrigins);
+            int numRays = NumRays.GetWeightedRandomElement(R);
+            RayOrigin rayOrigin = RayOrigins.GetWeightedRandomElement(R);
             if (rayOrigin == RayOrigin.Center && R.NextDouble() < CENTER_DOUBLE_RAY_CHANCE) numRays *= 2;
             if (rayOrigin == RayOrigin.Center && (numRays == 11 || numRays == 13)) numRays = 16; // High prime number of rays is not allowed when origin is center
 
-            RaySpacing raySpacing = GetWeightedRandomEnum<RaySpacing>(RaySpacings);
+            RaySpacing raySpacing = RaySpacings.GetWeightedRandomElement(R);
             if (numRays % 2 != 0) raySpacing = RaySpacing.Even;
             AlternateAngleOffset = RandomRange(ALTERNATE_ANGLE_OFFSET_MIN, ALTERNATE_ANGLE_OFFSET_MAX);
 
@@ -352,7 +352,7 @@ namespace FlagGeneration
         /// </summary>
         private List<Color> GetRayColors(int numRays, RayOrigin rayOrigin)
         {
-            ChosenColorScheme = GetWeightedRandomEnum<ColorScheme>(ColorSchemes);
+            ChosenColorScheme = ColorSchemes.GetWeightedRandomElement(R);
 
             // Rule out invalid combinations
             while (numRays % 2 == 0 && ChosenColorScheme == ColorScheme.Symmetrical ||
@@ -365,7 +365,7 @@ namespace FlagGeneration
                 rayOrigin == RayOrigin.Center && ChosenColorScheme == ColorScheme.Alternating3 && numRays % 3 != 0 ||
                 rayOrigin == RayOrigin.Center && ChosenColorScheme == ColorScheme.Alternating4 && numRays % 4 != 0) 
             {
-                ChosenColorScheme = GetWeightedRandomEnum<ColorScheme>(ColorSchemes);
+                ChosenColorScheme = ColorSchemes.GetWeightedRandomElement(R);
             }
 
             if (ChosenColorScheme == ColorScheme.Unique) return ColorManager.GetRandomColors(numRays);

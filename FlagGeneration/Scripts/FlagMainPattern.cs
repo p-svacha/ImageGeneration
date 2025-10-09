@@ -23,12 +23,12 @@ namespace FlagGeneration
             { new Coa_SymbolCircle(), 60 },
             { new Coa_GeneratedSymbol(), 30 }
         };
-        protected Dictionary<string, int> Symbols = new Dictionary<string, int>() // Symbols also have to be added in GetRandomSymbol()
+        protected Dictionary<SymbolId, int> Symbols = new Dictionary<SymbolId, int>() // New symbols also have to be handled in GetSymbolFromId()
         {
-            { "DefaultStar", 80 },
-            { "Circle", 30 },
-            { "SpecialStar", 60 },
-            { "Cross", 20 }
+            { SymbolId.DefaultStar, 80 },
+            { SymbolId.Circle, 30 },
+            { SymbolId.SpecialStar, 60 },
+            { SymbolId.Cross, 20 }
         };
 
         // Chance of different line modifiers appearing
@@ -293,71 +293,29 @@ namespace FlagGeneration
 
         public CoatOfArms GetRandomCoa()
         {
-            int probabilitySum = CoatOfArms.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<CoatOfArms, int> kvp in CoatOfArms)
-            {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum) return kvp.Key;
-            }
-            return null;
+            return CoatOfArms.GetWeightedRandomElement(R);
         }
 
         public Symbol GetRandomSymbol()
         {
-            int probabilitySum = Symbols.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<string, int> kvp in Symbols)
-            {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum)
-                {
-                    switch(kvp.Key)
-                    {
-                        case "DefaultStar":
-                            return new Symbol_Default_Star(this, R);
-
-                        case "Circle":
-                            return new Symbol_Circle(this, R);
-
-                        case "SpecialStar":
-                            return new Symbol_Special_Star(this, R);
-
-                        case "Cross":
-                            return new Symbol_Cross(this, R);
-                    }
-                }
-            }
-            return null;
+            SymbolId chosenSymbolId = Symbols.GetWeightedRandomElement(R);
+            return GetSymbolFromId(chosenSymbolId);
         }
-
-
-        protected T GetWeightedRandomEnum<T>(Dictionary<T, int> weightDictionary) where T : System.Enum
+        private Symbol GetSymbolFromId(SymbolId id)
         {
-            int probabilitySum = weightDictionary.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<T, int> kvp in weightDictionary)
+            switch (id)
             {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum) return kvp.Key;
+                case SymbolId.DefaultStar:
+                    return new Symbol_Default_Star(this, R);
+                case SymbolId.Circle:
+                    return new Symbol_Circle(this, R);
+                case SymbolId.SpecialStar:
+                    return new Symbol_Special_Star(this, R);
+                case SymbolId.Cross:
+                    return new Symbol_Cross(this, R);
+                default:
+                    throw new Exception("No symbol found for id " + id);
             }
-            throw new Exception();
-        }
-
-        protected int GetWeightedRandomInt(Dictionary<int, int> weightDictionary)
-        {
-            int probabilitySum = weightDictionary.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<int, int> kvp in weightDictionary)
-            {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum) return kvp.Key;
-            }
-            throw new Exception();
         }
 
         public float DegToRad(float angle)

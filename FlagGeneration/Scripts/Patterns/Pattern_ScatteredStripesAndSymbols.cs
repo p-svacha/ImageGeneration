@@ -65,7 +65,7 @@ namespace FlagGeneration
             Hitboxes.Clear();
             Color backgroundColor = ColorManager.GetRandomColor();
 
-            int numSymbols = GetWeightedRandomInt(NumSymbols);
+            int numSymbols = NumSymbols.GetWeightedRandomElement(R);
             bool hasSymbols = numSymbols > 0;
 
             DrawRectangle(Svg, 0, 0, FlagWidth, FlagHeight, backgroundColor);
@@ -74,7 +74,7 @@ namespace FlagGeneration
             int minStripes = hasSymbols ? MIN_STRIPES : 1;
             int numStripes = RandomRange(minStripes, MAX_STRIPES);
             float thickness = RandomRange(MIN_STRIPE_WIDTH, MAX_STRIPE_WIDTH);
-            StripeStyle stripeStyle = GetWeightedRandomEnum(StripeStyles);
+            StripeStyle stripeStyle = StripeStyles.GetWeightedRandomElement(R);
 
             List<Color> stripeColors = new List<Color>();
             for (int i = 0; i < numStripes; i++)

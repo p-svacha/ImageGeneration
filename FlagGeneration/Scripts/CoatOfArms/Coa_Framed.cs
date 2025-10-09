@@ -31,7 +31,8 @@ namespace FlagGeneration
             float coaSize = 0f;
 
             // Draw Frame
-            switch(GetRandomFrameType(R))
+            FrameType chosenFrameType = FrameTypes.GetWeightedRandomElement(R);
+            switch(chosenFrameType)
             {
                 case FrameType.Circle:
                     flag.DrawCircle(Svg, pos, size/2, primaryColor);
@@ -74,20 +75,6 @@ namespace FlagGeneration
             List<Color> coaSecondaryColors = flagColors.Except(new List<Color>() { coaColor }).ToList();
             CoatOfArms coa = flag.GetRandomCoa();
             coa.Draw(Svg, flag, R, pos, coaSize, coaColor, coaSecondaryColors);
-
-        }
-
-        private FrameType GetRandomFrameType(Random R)
-        {
-            int probabilitySum = FrameTypes.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<FrameType, int> kvp in FrameTypes)
-            {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum) return kvp.Key;
-            }
-            return FrameType.Circle;
         }
     }
 }

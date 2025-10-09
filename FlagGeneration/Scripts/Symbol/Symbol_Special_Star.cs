@@ -12,7 +12,7 @@ namespace FlagGeneration
 {
     class Symbol_Special_Star : Symbol
     {
-        private readonly Dictionary<int, int> NumSpikesDictionary = new Dictionary<int, int>()
+        private readonly Dictionary<int, int> NumSpikesProbabilities = new Dictionary<int, int>()
         {
             {3, 100 },
             {4, 100 },
@@ -41,7 +41,7 @@ namespace FlagGeneration
 
         public Symbol_Special_Star(FlagMainPattern flag, Random R) : base(flag, R)
         {
-            NumSpikes = GetNumSpikes(R);
+            NumSpikes = NumSpikesProbabilities.GetWeightedRandomElement(R);
             RadiusRatio = RandomRange(MIN_RADIUS_RATIO, MAX_RADIUS_RATIO);
             HalfStar = R.NextDouble() < HALF_STAR_CHANCE;
             HalfStarMoved = R.NextDouble() < 0.7f;
@@ -105,19 +105,6 @@ namespace FlagGeneration
                 }
                 Flag.DrawPolygon(Svg, framedVertices, secondaryColor);
             }
-        }
-
-        public int GetNumSpikes(Random R)
-        {
-            int probabilitySum = NumSpikesDictionary.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<int, int> kvp in NumSpikesDictionary)
-            {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum) return kvp.Key;
-            }
-            return 0;
         }
     }
 }

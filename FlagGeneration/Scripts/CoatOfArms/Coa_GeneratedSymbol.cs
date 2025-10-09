@@ -31,15 +31,7 @@ namespace FlagGeneration
         {
             Dictionary<Rule, int> candidateRules = Rules.ToDictionary(x => x, x => x.GetChanceToAppearFor(sourceType));
             if (candidateRules.Count == 0) throw new Exception("No rules found for " + sourceType.ToString());
-            int probabilitySum = candidateRules.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<Rule, int> kvp in candidateRules)
-            {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum) return kvp.Key;
-            }
-            return null;
+            return candidateRules.GetWeightedRandomElement(R);
         }
 
         public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float size, Color primaryColor, List<Color> flagColors = null)
@@ -369,7 +361,7 @@ namespace FlagGeneration
             }
             public override void GenerateNewRandomValues(Random R)
             {
-                CurrentPolygonType = Helper.GetWeightedRandomEnum<PolygonType>(R, PolygonTypes);
+                CurrentPolygonType = PolygonTypes.GetWeightedRandomElement(R);
                 Size = Helper.RandomRange(R, MIN_SIZE, MAX_SIZE);
                 StretchFactor = R.NextDouble() < STRETCH_CHANCE ? Helper.RandomRange(R, MIN_STRETCH_FACTOR, MAX_STRETCH_FACTOR) : 1;
                 IsFlipped = R.NextDouble() < FLIP_CHANCE;
@@ -498,14 +490,14 @@ namespace FlagGeneration
                 NumElements = Helper.RandomRange(R, MIN_ELEMENTS, MAX_ELEMENTS);
                 Radius = Helper.RandomRange(R, MIN_RADIUS, MAX_RADIUS);
                 KeepCenter = R.NextDouble() < KEEP_CENTER_CHANCE;
-                FlipAngle = Helper.GetWeightedRandomInt(R, FlipAngles);
+                FlipAngle = FlipAngles.GetWeightedRandomElement(R);
 
-                Mod = Helper.GetWeightedRandomEnum<Modifier>(R, Modifiers);
-                while(Mod == Modifier.OmitHalf && NumElements < 4 ||
+                Mod = Modifiers.GetWeightedRandomElement(R);
+                while (Mod == Modifier.OmitHalf && NumElements < 4 ||
                     Mod == Modifier.OffsetAlternate && NumElements % 2 != 0 ||
                     Mod == Modifier.ReplaceOffsetAlternate && NumElements % 2 != 0 ||
                     Mod == Modifier.ReplaceAlternate && NumElements % 2 != 0)
-                    Mod = Helper.GetWeightedRandomEnum<Modifier>(R, Modifiers);
+                    Mod = Modifiers.GetWeightedRandomElement(R);
                 ModOffsetMultiplier = Helper.RandomRange(R, MOD_MIN_OFFSET_MULTIPLIER, MOD_MAX_OFFSET_MULTIPLIER);
                 ModAlternateId = R.Next(0, 2);
             }

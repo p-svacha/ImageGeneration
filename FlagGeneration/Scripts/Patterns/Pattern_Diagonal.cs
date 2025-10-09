@@ -39,7 +39,7 @@ namespace FlagGeneration
             CoatOfArmsSize = RandomRange(minCoaSize * FlagHeight, maxCoaSize * FlagHeight);
             CoatOfArmsPosition = FlagCenter;
 
-            switch (GetWeightedRandomEnum(Styles))
+            switch (Styles.GetWeightedRandomElement(R))
             {
                 case Style.Split:
                     Color c1 = ColorManager.GetRandomColor();

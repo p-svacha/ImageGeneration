@@ -119,7 +119,7 @@ namespace FlagGeneration
 
             HasStraightModifiedLines = R.NextDouble() < STRAIGHT_MODIFIED_LINES_CHANCE;
             HasDiagonalModifiedLines = R.NextDouble() < DIAGONAL_MODIFIED_LINES_CHANCE;
-            LineModifier = GetWeightedRandomEnum<LineModifierType>(LineModifiers);
+            LineModifier = LineModifiers.GetWeightedRandomElement(R);
             NumModifyRepeats = RandomRange(MIN_MODIFY_REPEATS, MAX_MODIFY_REPEATS);
             ModifierSize = RandomRange(MIN_MODIFIER_SIZE, MAX_MODIFIER_SIZE);
 
@@ -148,7 +148,7 @@ namespace FlagGeneration
 
             DrawRectangle(Svg, 0f, 0f, FlagWidth, FlagHeight, BackgroundColor);
 
-            ChosenStyle = GetWeightedRandomEnum(Styles);
+            ChosenStyle = Styles.GetWeightedRandomElement(R);
             switch (ChosenStyle)
             {
                 case Style.Nordic:

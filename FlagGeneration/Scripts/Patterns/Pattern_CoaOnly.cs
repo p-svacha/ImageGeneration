@@ -18,7 +18,7 @@ namespace FlagGeneration
             Diamond
         }
 
-        private Dictionary<Style, int> Styles = new Dictionary<Style, int>()
+        private Dictionary<Style, int> StyleProbabilities = new Dictionary<Style, int>()
         {
             {Style.Plain, 100 },
             {Style.Frame, 80 },
@@ -33,7 +33,7 @@ namespace FlagGeneration
 
         public override void DoApply()
         {
-            Style style = GetRandomStyle();
+            Style style = StyleProbabilities.GetWeightedRandomElement(R);
 
             CoatOfArmsPosition = FlagCenter;
 
@@ -101,19 +101,6 @@ namespace FlagGeneration
             CoatOfArmsSize = RandomRange(minCoaSize, maxCoaSize);
 
             ApplyCoatOfArms(Svg);
-        }
-
-        public Style GetRandomStyle()
-        {
-            int probabilitySum = Styles.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<Style, int> kvp in Styles)
-            {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum) return kvp.Key;
-            }
-            return Style.Plain;
         }
     }
 }

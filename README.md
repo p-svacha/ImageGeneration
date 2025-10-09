@@ -20,7 +20,7 @@ You can use the generator yourself. If you want to use it in a bigger (commercia
 The generator is a simple console application. To generate flags, simply follow these steps:
 - Download the latest Flag Generator release (see [Releases](https://github.com/p-svacha/ImageGeneration/releases))
 - Unpack the .zip file.
-- Open the CLI of your choice and navigate to the unpacked directory (containing `FlagGenerator.exe`)
+- Open the CLI of your choice and navigate to the unpacked directory (containing `FlagGeneration.exe`)
 - Run FlagGeneration.exe with your parameters
 
 The generator requires 4 parameters (in this order):
@@ -34,7 +34,7 @@ Examples (default Windows terminal):
 - To generate 10 random flags as svg's in the current directory, run the command line with: `FlagGeneration.exe . m 10 svg`
 
 ### Customizing predefined symbols
-Flags can contain various symbols. Sometimes these symbols are procedurally generated, but there is also a chance that a symbol of a predefined set can appear.
+Flags can contain various symbols. Often these symbols are procedurally generated, but there is also a chance that a symbol of a predefined set can appear.
 
 These predefined symbols are defined as `.svg` Files and are located in the `Resources/CoatOfArms/` directory. A set of around 200 predefined symbols is already included in the project.
 

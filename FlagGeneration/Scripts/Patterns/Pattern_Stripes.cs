@@ -12,7 +12,7 @@ namespace FlagGeneration
 {
     class Pattern_Stripes : FlagMainPattern
     {
-        private Dictionary<int, int> NumStripesDictionary = new Dictionary<int, int>()
+        private Dictionary<int, int> NumStripesProbabilities = new Dictionary<int, int>()
         {
             {2, 60 },
             {3, 60 },
@@ -30,9 +30,9 @@ namespace FlagGeneration
             Horizontal,
             Vertical
         }
-        private Dictionary<StripeDirectionType, int> StripeDirections = new Dictionary<StripeDirectionType, int>()
+        private Dictionary<StripeDirectionType, int> StripeDirectionProbabilities = new Dictionary<StripeDirectionType, int>()
         {
-            {StripeDirectionType.Horizontal, 60 },
+            {StripeDirectionType.Horizontal, 6000 },
             {StripeDirectionType.Vertical, 40 }
         };
 
@@ -43,10 +43,10 @@ namespace FlagGeneration
             TopLeftRect,
             Antigua
         }
-        private Dictionary<OverlayType, int> Overlays = new Dictionary<OverlayType, int>()
+        private Dictionary<OverlayType, int> OverlaysProbabilities = new Dictionary<OverlayType, int>()
         {
             {OverlayType.None, 100 },
-            {OverlayType.TopLeftRect, 50 },
+            {OverlayType.TopLeftRect, 5000 },
             {OverlayType.LeftTriangle, 50 },
             {OverlayType.Antigua, 5 }
         };
@@ -80,11 +80,11 @@ namespace FlagGeneration
 
         public override void DoApply()
         {
-            NumStripes = GetNumStripes();
+            NumStripes = NumStripesProbabilities.GetWeightedRandomElement(R);
 
             Color[] stripeColors = new Color[NumStripes];
 
-            StripeDirection = GetStripeDirection();
+            StripeDirection = StripeDirectionProbabilities.GetWeightedRandomElement(R);
             EvenStripes = NumStripes % 2 == 0;
             bool alternate = R.NextDouble() < ALTERNATING_COLORS_CHANCE;
 
@@ -147,7 +147,7 @@ namespace FlagGeneration
                 curRel += stripeSize;
             }
 
-
+            // Overlay
             DrawOverlay(stripeColors, stripeSizes);
         }
 
@@ -368,44 +368,10 @@ namespace FlagGeneration
 
         #region Getters and Helpers
 
-        private int GetNumStripes()
-        {
-            int probabilitySum = NumStripesDictionary.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<int, int> kvp in NumStripesDictionary)
-            {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum) return kvp.Key;
-            }
-            return 0;
-        }
-
-        private StripeDirectionType GetStripeDirection()
-        {
-            int probabilitySum = StripeDirections.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<StripeDirectionType, int> kvp in StripeDirections)
-            {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum) return kvp.Key;
-            }
-            return StripeDirectionType.Horizontal;
-        }
-
         private OverlayType GetOverlayType()
         {
-            Dictionary<OverlayType, int> overlayCandidates = Overlays.Where(x => CanApplyOverlayType(x.Key)).ToDictionary(x => x.Key, x => x.Value);
-            int probabilitySum = overlayCandidates.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<OverlayType, int> kvp in overlayCandidates)
-            {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum) return kvp.Key;
-            }
-            return OverlayType.None;
+            Dictionary<OverlayType, int> overlayCandidates = OverlaysProbabilities.Where(x => CanApplyOverlayType(x.Key)).ToDictionary(x => x.Key, x => x.Value);
+            return overlayCandidates.GetWeightedRandomElement(R);
         }
         private bool CanApplyOverlayType(OverlayType type)
         {

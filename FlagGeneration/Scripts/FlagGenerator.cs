@@ -16,7 +16,7 @@ namespace FlagGeneration
 
         private Dictionary<FlagMainPattern, int> MainPatterns = new Dictionary<FlagMainPattern, int>()
         {
-            { new Pattern_Stripes(), 90 },
+            { new Pattern_Stripes(), 9000 },
             { new Pattern_CoaOnly(), 60 },
             { new Pattern_Diagonal(), 15 },
             { new Pattern_Cross(), 75 },
@@ -33,7 +33,7 @@ namespace FlagGeneration
                 Height = FLAG_HEIGHT
             };
 
-            FlagMainPattern mainPattern = GetRandomMainPattern();
+            FlagMainPattern mainPattern = MainPatterns.GetWeightedRandomElement(R);
             mainPattern.ApplyPattern(SvgDoc, R);
 
             return SvgDoc;
@@ -43,19 +43,6 @@ namespace FlagGeneration
         {
             R = new Random(seed);
             return GenerateFlag();
-        }
-
-        public FlagMainPattern GetRandomMainPattern()
-        {
-            int probabilitySum = MainPatterns.Sum(x => x.Value);
-            int rng = R.Next(probabilitySum);
-            int tmpSum = 0;
-            foreach (KeyValuePair<FlagMainPattern, int> kvp in MainPatterns)
-            {
-                tmpSum += kvp.Value;
-                if (rng < tmpSum) return kvp.Key;
-            }
-            return null;
         }
     }
 }

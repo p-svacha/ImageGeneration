@@ -82,16 +82,16 @@ namespace FlagGeneration
             CheckersColor3 = ColorManager.GetRandomColor(CheckersColor1, CheckersColor2);
             DrawRectangle(Svg, 0, 0, FlagWidth, FlagHeight, CheckersColor1);
 
-            Axis axis = GetWeightedRandomEnum(AxisChances);
+            Axis axis = AxisChances.GetWeightedRandomElement(R);
 
             bool isSymmetrical = R.NextDouble() < SYMMETRICAL_TILES_CHANCE;
-            int numTilesX = GetWeightedRandomInt(NumTiles);
-            int numTilesY = isSymmetrical ? numTilesX : GetWeightedRandomInt(NumTiles);
+            int numTilesX = NumTiles.GetWeightedRandomElement(R);
+            int numTilesY = isSymmetrical ? numTilesX : NumTiles.GetWeightedRandomElement(R);
 
-            SpecialShift specialShift = GetWeightedRandomEnum(SpecialShifts);
-            ColorScheme colorScheme = GetWeightedRandomEnum(ColorSchemes);
+            SpecialShift specialShift = SpecialShifts.GetWeightedRandomElement(R);
+            ColorScheme colorScheme = ColorSchemes.GetWeightedRandomElement(R);
             if (colorScheme == ColorScheme.AlternatingPlus) specialShift = SpecialShift.None;
-            SymbolPattern symbolPattern = GetWeightedRandomEnum(SymbolPatterns);
+            SymbolPattern symbolPattern = SymbolPatterns.GetWeightedRandomElement(R);
 
             switch (axis)
             {
