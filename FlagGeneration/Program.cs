@@ -90,5 +90,10 @@ namespace FlagGeneration
         {
             if(DEBUG) Console.WriteLine("## DEBUG: " + msg);
         }
+
+        public static void DebugMessageWarn(string msg)
+        {
+            if (DEBUG) Console.WriteLine("!!! ## DEBUG WANING: " + msg);
+        }
     }
 }

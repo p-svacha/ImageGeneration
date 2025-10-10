@@ -48,7 +48,7 @@ namespace FlagGeneration
             { MainPatternId.Diagonal, 15 },
             { MainPatternId.Cross, 70 },
             { MainPatternId.ScatteredStripesAndSymbols, 35 },
-            { MainPatternId.Checkers, 40 },
+            { MainPatternId.Checkers, 45 },
             { MainPatternId.Rays, 35 }
         };
 
@@ -92,6 +92,7 @@ namespace FlagGeneration
             Colors = new List<Color>();
 
             MainPatternId mainPatternId = MainPatterns.GetWeightedRandomElement(R);
+            Program.DebugMessage("Chosen Main Pattern: " + mainPatternId.ToString());
             MainPattern = GetMainPatternFromId(mainPatternId);
             MainPattern.ApplyToWholeFlag();
         }
@@ -378,7 +379,7 @@ namespace FlagGeneration
         /// </summary>
         public void ApplyCoatOfArms()
         {
-            if(IsCoatOfArmsApplied) throw new Exception("Coat of Arms already applied to this flag.");
+            if(IsCoatOfArmsApplied) Program.DebugMessageWarn("Coat of Arms already applied to this flag.");
             CoatOfArms coa = GetRandomCoa();
             coa.Draw(this, CoatOfArmsPosition, CoatOfArmsSize, CoatOfArmsForbiddenColors);
             IsCoatOfArmsApplied = true;

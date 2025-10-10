@@ -21,7 +21,11 @@ public static class RandomExtensions
     public static int Range(this Random random, int min, int max)
     {
         if (random == null) throw new ArgumentNullException(nameof(random));
-        if (max < min) throw new ArgumentException("max must be >= min");
+        if (max < min)
+        {
+            Program.DebugMessage("max should be >= min in R.Range(). max was " + max + ", min was " + min + ". Returning max now.");
+            return max;
+        }
 
         // Random.Next upper bound is exclusive, so +1 to make it inclusive
         return random.Next(min, max + 1);
@@ -40,5 +44,13 @@ public static class RandomExtensions
         }
 
         return (float)(random.NextDouble() * (max - min) + min);
+    }
+
+    /// <summary>
+    /// Returns a random boolean value (true or false).
+    /// </summary>
+    public static bool Bool(this Random random)
+    {
+        return random.NextDouble() < 0.5f;
     }
 }
