@@ -17,8 +17,8 @@ namespace FlagGeneration
         private const int MIN_STRIPES = 0;
         private const int MAX_STRIPES = 3;
 
-        private const float MIN_STRIPE_WIDTH = 0.03f * FlagWidth;
-        private const float MAX_STRIPE_WIDTH = 0.13f * FlagWidth;
+        private const float MIN_STRIPE_WIDTH = 0.03f; // % of area width
+        private const float MAX_STRIPE_WIDTH = 0.13f; // % of area width
 
         private const float COA_CHANCE = 0.5f;
 
@@ -35,14 +35,14 @@ namespace FlagGeneration
             {8, 40 },
         };
 
-        private const float MIN_SYMBOL_SIZE = 0.05f * FlagWidth;
-        private const float MAX_SYMBOL_SIZE = 0.45f * FlagWidth;
+        private const float MIN_SYMBOL_SIZE = 0.05f; // % of area width
+        private const float MAX_SYMBOL_SIZE = 0.45f; // % of area width
 
         private const float FIXED_RANDOM_ANGLE_CHANCE = 0.4f; // chance that all symbols have the same random angle
         private const float INDIVIDUAL_RANDOM_ANGLE_CHANCE = 0.2f; // chance that all symbols are rotated individually random
 
-        private const float MIN_COA_SIZE = FlagHeight * 0.3f;
-        private const float MAX_COA_SIZE = FlagHeight * 0.75f;
+        private const float MIN_COA_SIZE = 0.3f; // % of area height
+        private const float MAX_COA_SIZE = 0.75f; // % of area height
 
         List<Polygon> Hitboxes = new List<Polygon>();
 
@@ -60,41 +60,43 @@ namespace FlagGeneration
             {StripeStyle.ThroughCenter, 70}
         };
 
-        public override void DoApply()
+        public Pattern_ScatteredStripesAndSymbols(Flag flag) : base(flag) { }
+
+        protected override void DoApply()
         {
             Hitboxes.Clear();
-            Color backgroundColor = ColorManager.GetRandomColor();
+            Color backgroundColor = Flag.GetRandomColor();
 
             int numSymbols = NumSymbols.GetWeightedRandomElement(R);
             bool hasSymbols = numSymbols > 0;
 
-            DrawRectangle(0, 0, FlagWidth, FlagHeight, backgroundColor);
+            Flag.DrawRectangle(0, 0, AreaWidth, AreaHeight, backgroundColor);
 
             // Stripes (when there are no symbols there are always stripes)
             int minStripes = hasSymbols ? MIN_STRIPES : 1;
-            int numStripes = RandomRange(minStripes, MAX_STRIPES);
-            float thickness = RandomRange(MIN_STRIPE_WIDTH, MAX_STRIPE_WIDTH);
+            int numStripes = R.Range(minStripes, MAX_STRIPES);
+            float thickness = R.Range(MIN_STRIPE_WIDTH * AreaWidth, MAX_STRIPE_WIDTH * AreaWidth);
             StripeStyle stripeStyle = StripeStyles.GetWeightedRandomElement(R);
 
             List<Color> stripeColors = new List<Color>();
             for (int i = 0; i < numStripes; i++)
             {
-                Color stripeColor = ColorManager.GetRandomColor(FlagColors.Concat(stripeColors).ToList());
+                Color stripeColor = Flag.GetRandomColor(Flag.GetAllUsedColors().Concat(stripeColors).ToList());
                 if (i == 2 && R.NextDouble() < 0.5f) stripeColor = stripeColors[0];
                 stripeColors.Add(stripeColor);
             }
-            List<Vector2> stripeLine = DrawStripes(Svg, numStripes, thickness, stripeColors.ToArray(), stripeStyle);
+            List<Vector2> stripeLine = DrawStripes(numStripes, thickness, stripeColors.ToArray(), stripeStyle);
 
             // Symbols
-            Symbol symbol = GetRandomSymbol();
+            Symbol symbol = Flag.GetRandomSymbol();
             List<Color> candidateColors = new List<Color>();
             foreach (Color c in stripeColors) candidateColors.Add(c);
-            candidateColors.Add(ColorManager.GetRandomColor(FlagColors));
+            candidateColors.Add(Flag.GetRandomUnusedColor());
             Color symbolColor = candidateColors[R.Next(0, candidateColors.Count)];
-            Color symbolColorSecondary = ColorManager.GetSecondaryColor(symbolColor, FlagColors);
+            Color symbolColorSecondary = Flag.GetRandomColor(symbolColor);
 
             float angle = 0;
-            if (R.NextDouble() < FIXED_RANDOM_ANGLE_CHANCE) angle = RandomRange(0, 359);
+            if (R.NextDouble() < FIXED_RANDOM_ANGLE_CHANCE) angle = R.Range(0, 359);
             bool individualRandomAngles = R.NextDouble() < INDIVIDUAL_RANDOM_ANGLE_CHANCE;
 
             for (int i = 0; i < numSymbols; i++)
@@ -108,11 +110,11 @@ namespace FlagGeneration
                 do
                 {
                     if (counter >= 100) stop = true;
-                    size = RandomRange(MIN_SYMBOL_SIZE, MAX_SYMBOL_SIZE);
-                    xPos = RandomRange(size, FlagWidth - size);
-                    yPos = RandomRange(size, FlagHeight - size);
+                    size = R.Range(MIN_SYMBOL_SIZE * AreaWidth, MAX_SYMBOL_SIZE * AreaWidth);
+                    xPos = R.Range(size, AreaWidth - size);
+                    yPos = R.Range(size, AreaHeight - size);
 
-                    float hitboxSize = size + FlagWidth * 0.04f;
+                    float hitboxSize = size + AreaWidth * 0.04f;
                     float hitboxMargin = 15f;
                     hitbox = new Polygon(new List<Vector2>() {
                         new Vector2(xPos - size * 0.5f - hitboxMargin, yPos - size * 0.5f - hitboxMargin),
@@ -126,28 +128,28 @@ namespace FlagGeneration
                 if (!stop)
                 {
                     Hitboxes.Add(hitbox);
-                    if (individualRandomAngles) angle = RandomRange(0, 359);
-                    symbol.Draw(Svg, new Vector2(xPos, yPos), size, angle, symbolColor, symbolColorSecondary);
+                    if (individualRandomAngles) angle = R.Range(0, 359);
+                    symbol.Draw(new Vector2(xPos, yPos), size, angle, symbolColor, symbolColorSecondary);
                 }
             }
 
             // Coat of arms
             if(!hasSymbols && R.NextDouble() < COA_CHANCE)
             {
-                CoatOfArmsPrimaryColor = ColorManager.GetRandomColor(FlagColors);
+                Flag.CoatOfArmsForbiddenColors = Flag.GetAllUsedColors();
 
                 // Chose random point on line for coa position
                 float factor = (float)(R.NextDouble() * 0.5f + 0.25f);
                 if (factor > 0.4f && factor < 0.6f) factor = 0.5f;
                 Vector2 stripeVector = stripeLine[1] - stripeLine[0];
-                CoatOfArmsPosition = stripeLine[0] + factor * stripeVector;
+                Flag.CoatOfArmsPosition = stripeLine[0] + factor * stripeVector;
 
                 // Adjust size depending on position
-                float maxCoaSize = Math.Min(MAX_COA_SIZE, ClosestDistanceToFlagEdge(CoatOfArmsPosition));
-                float minCoaSize = Math.Min(MIN_COA_SIZE, maxCoaSize);
-                CoatOfArmsSize = RandomRange(minCoaSize, maxCoaSize);
+                float maxCoaSize = Math.Min(MAX_COA_SIZE * AreaHeight, Flag.ClosestDistanceToFlagEdge(Flag.CoatOfArmsPosition));
+                float minCoaSize = Math.Min(MIN_COA_SIZE * AreaHeight, maxCoaSize);
+                Flag.CoatOfArmsSize = R.Range(minCoaSize, maxCoaSize);
 
-                ApplyCoatOfArms();
+                Flag.ApplyCoatOfArms();
             }
         }
 
@@ -156,7 +158,7 @@ namespace FlagGeneration
         /// <summary>
         /// Draws x stripes on the flag with a specified thickess and colors. A start and end point will be chosen according to the speicifed style and returned.
         /// </summary>
-        private List<Vector2> DrawStripes(SvgDocument SvgDocument, int numStripes, float thickness, Color[] colors, StripeStyle style)
+        private List<Vector2> DrawStripes(int numStripes, float thickness, Color[] colors, StripeStyle style)
         {
             FlagSide startSide = GetRandomFlagSide();
 
@@ -168,7 +170,7 @@ namespace FlagGeneration
             float totalThickness = numStripes * thickness;
 
             bool wideMidStripe = (numStripes == 3 && R.NextDouble() < 0.2f);
-            float midThickness = RandomRange(0.7f, 2f) * thickness;
+            float midThickness = R.Range(0.7f, 2f) * thickness;
             float sideThickness = (totalThickness - midThickness) / 2;
 
             for (int i = 0; i < numStripes; i++)
@@ -203,7 +205,7 @@ namespace FlagGeneration
                     new Vector2(lineEndPoint.X - thicknessVector.X * lineThickness * 0.5f, lineEndPoint.Y - thicknessVector.Y * lineThickness * 0.5f),
                     new Vector2(lineStartPoint.X - thicknessVector.X * lineThickness * 0.5f, lineStartPoint.Y - thicknessVector.Y * lineThickness * 0.5f),
                 };
-                DrawPolygon(SvgDocument, vertices, colors[i]);
+                Flag.DrawPolygon(vertices, colors[i]);
                 Hitboxes.Add(new Polygon(vertices.ToList()));
             }
 
@@ -237,16 +239,16 @@ namespace FlagGeneration
 
                 case StripeStyle.Straight:
                     if (startSide == FlagSide.Bottom) return new Vector2(startPoint.X, -STRIPE_OFFSET);
-                    if (startSide == FlagSide.Top) return new Vector2(startPoint.X, FlagHeight + STRIPE_OFFSET);
-                    if (startSide == FlagSide.Left) return new Vector2(FlagWidth + STRIPE_OFFSET, startPoint.Y);
+                    if (startSide == FlagSide.Top) return new Vector2(startPoint.X, AreaHeight + STRIPE_OFFSET);
+                    if (startSide == FlagSide.Left) return new Vector2(AreaWidth + STRIPE_OFFSET, startPoint.Y);
                     if (startSide == FlagSide.Right) return new Vector2(-STRIPE_OFFSET, startPoint.Y);
                     throw new Exception();
 
                 case StripeStyle.ThroughCenter:
-                    if (startSide == FlagSide.Bottom) return new Vector2(FlagWidth - startPoint.X, -STRIPE_OFFSET);
-                    if (startSide == FlagSide.Top) return new Vector2(FlagWidth - startPoint.X, FlagHeight + STRIPE_OFFSET);
-                    if (startSide == FlagSide.Left) return new Vector2(FlagWidth + STRIPE_OFFSET, FlagHeight - startPoint.Y);
-                    if (startSide == FlagSide.Right) return new Vector2(-STRIPE_OFFSET, FlagHeight - startPoint.Y);
+                    if (startSide == FlagSide.Bottom) return new Vector2(AreaWidth - startPoint.X, -STRIPE_OFFSET);
+                    if (startSide == FlagSide.Top) return new Vector2(AreaWidth - startPoint.X, AreaHeight + STRIPE_OFFSET);
+                    if (startSide == FlagSide.Left) return new Vector2(AreaWidth + STRIPE_OFFSET, AreaHeight - startPoint.Y);
+                    if (startSide == FlagSide.Right) return new Vector2(-STRIPE_OFFSET, AreaHeight - startPoint.Y);
                     throw new Exception();
 
                 default:
@@ -257,10 +259,10 @@ namespace FlagGeneration
         private Vector2 GetRandomPointOnFlagSide(FlagSide side)
         {
             
-            if (side == FlagSide.Left) return new Vector2(-STRIPE_OFFSET, RandomRange(0, FlagHeight));
-            if (side == FlagSide.Top) return new Vector2(RandomRange(0, FlagWidth), -STRIPE_OFFSET);
-            if (side == FlagSide.Right) return new Vector2(FlagWidth + STRIPE_OFFSET, RandomRange(0, FlagHeight));
-            if (side == FlagSide.Bottom) return new Vector2(RandomRange(0, FlagWidth), FlagHeight + STRIPE_OFFSET);
+            if (side == FlagSide.Left) return new Vector2(-STRIPE_OFFSET, R.Range(0, AreaHeight));
+            if (side == FlagSide.Top) return new Vector2(R.Range(0, AreaWidth), -STRIPE_OFFSET);
+            if (side == FlagSide.Right) return new Vector2(AreaWidth + STRIPE_OFFSET, R.Range(0, AreaHeight));
+            if (side == FlagSide.Bottom) return new Vector2(R.Range(0, AreaWidth), AreaHeight + STRIPE_OFFSET);
             throw new Exception();
         }
 

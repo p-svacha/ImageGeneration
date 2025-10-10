@@ -31,11 +31,13 @@ namespace FlagGeneration
         private const float MAX_FRAME_SIZE = 0.3f; // relative to flag height
         private const float MAX_DIAMOND_FRAME_SIZE = 0.3f; // relative to flag height
 
-        public override void DoApply()
+        public Pattern_CoaOnly(Flag flag) : base(flag) { }
+
+        protected override void DoApply()
         {
             Style style = StyleProbabilities.GetWeightedRandomElement(R);
 
-            CoatOfArmsPosition = FlagCenter;
+            Flag.CoatOfArmsPosition = AreaCenter;
 
             Color bgColor, secColor;
             List<Color> coaCandidateColors = new List<Color>();
@@ -43,51 +45,49 @@ namespace FlagGeneration
             switch(style)
             {
                 case Style.Plain:
-                    bgColor = ColorManager.GetRandomColor();
-                    CoatOfArmsPrimaryColor = ColorManager.GetRandomColor(new List<Color>() { bgColor });
+                    bgColor = Flag.GetRandomColor();
+                    Flag.CoatOfArmsForbiddenColors = new List<Color>() { bgColor };
                     minCoaSizeRel = 0.6f;
                     maxCoaSizeRel = 0.95f;
-                    DrawRectangle(0, 0, FlagWidth, FlagHeight, bgColor);
+                    Flag.DrawRectangle(0, 0, AreaWidth, AreaHeight, bgColor);
                     break;
 
                 case Style.Frame:
-                    bgColor = ColorManager.GetRandomColor();
-                    secColor = ColorManager.GetRandomColor(new List<Color>() { bgColor });
-                    coaCandidateColors.Add(bgColor);
-                    coaCandidateColors.Add(ColorManager.GetRandomColor(secColor));
-                    CoatOfArmsPrimaryColor = coaCandidateColors[R.Next(0, coaCandidateColors.Count)];
+                    bgColor = Flag.GetRandomColor();
+                    secColor = Flag.GetRandomColor(bgColor);
 
-                    float frameHeightRel = RandomRange(MIN_FRAME_SIZE, MAX_FRAME_SIZE);
-                    float frameSize = frameHeightRel * FlagHeight;
-                    DrawRectangle(0, 0, FlagWidth, FlagHeight, bgColor);
+                    float frameHeightRel = R.Range(MIN_FRAME_SIZE, MAX_FRAME_SIZE);
+                    float frameSize = frameHeightRel * AreaHeight;
+                    Flag.DrawRectangle(0, 0, AreaWidth, AreaHeight, bgColor);
                     // Frame
-                    DrawRectangle(frameSize, frameSize, FlagWidth - 2*frameSize, FlagHeight - 2*frameSize, secColor);
+                    Flag.DrawRectangle(frameSize, frameSize, AreaWidth - 2*frameSize, AreaHeight - 2*frameSize, secColor);
+
+                    Flag.CoatOfArmsForbiddenColors = new List<Color>() { secColor };
 
                     minCoaSizeRel = 0.3f;
                     maxCoaSizeRel = 1f - (2f * frameHeightRel);
                     break;
 
                 case Style.Diamond:
-                    bgColor = ColorManager.GetRandomColor();
-                    secColor = ColorManager.GetRandomColor(new List<Color>() { bgColor });
-                    coaCandidateColors.Add(bgColor);
-                    coaCandidateColors.Add(ColorManager.GetRandomColor(secColor));
-                    CoatOfArmsPrimaryColor = coaCandidateColors[R.Next(0, coaCandidateColors.Count)];
+                    bgColor = Flag.GetRandomColor();
+                    secColor = Flag.GetRandomColor(bgColor);
 
-                    float frameSizeXRel = RandomRange(0f, MAX_DIAMOND_FRAME_SIZE);
-                    float frameSizeYRel = RandomRange(0f, MAX_DIAMOND_FRAME_SIZE);
-                    float frameSizeX = frameSizeXRel * FlagWidth;
-                    float frameSizeY = frameSizeYRel * FlagHeight;
-                    DrawRectangle(0, 0, FlagWidth, FlagHeight, bgColor);
+                    float frameSizeXRel = R.Range(0f, MAX_DIAMOND_FRAME_SIZE);
+                    float frameSizeYRel = R.Range(0f, MAX_DIAMOND_FRAME_SIZE);
+                    float frameSizeX = frameSizeXRel * AreaWidth;
+                    float frameSizeY = frameSizeYRel * AreaHeight;
+                    Flag.DrawRectangle(0, 0, AreaWidth, AreaHeight, bgColor);
                     // Frame
                     Vector2[] vertices = new Vector2[]
                     {
-                        new Vector2(FlagWidth/2, frameSizeY),
-                        new Vector2(FlagWidth - frameSizeX, FlagHeight / 2),
-                        new Vector2(FlagWidth/2, FlagHeight - frameSizeY),
-                        new Vector2(frameSizeX, FlagHeight/2)
+                        new Vector2(AreaWidth/2, frameSizeY),
+                        new Vector2(AreaWidth - frameSizeX, AreaHeight / 2),
+                        new Vector2(AreaWidth/2, AreaHeight - frameSizeY),
+                        new Vector2(frameSizeX, AreaHeight/2)
                     };
-                    DrawPolygon(Svg, vertices, secColor);
+                    Flag.DrawPolygon(vertices, secColor);
+
+                    Flag.CoatOfArmsForbiddenColors = new List<Color>() { secColor };
 
                     minCoaSizeRel = 0.3f;
                     maxCoaSizeRel = 1f - (3 * Math.Max(frameSizeXRel, frameSizeYRel));
@@ -96,11 +96,11 @@ namespace FlagGeneration
 
             
 
-            float minCoaSize = FlagHeight * minCoaSizeRel;
-            float maxCoaSize = FlagHeight * maxCoaSizeRel;
-            CoatOfArmsSize = RandomRange(minCoaSize, maxCoaSize);
+            float minCoaSize = AreaHeight * minCoaSizeRel;
+            float maxCoaSize = AreaHeight * maxCoaSizeRel;
+            Flag.CoatOfArmsSize = R.Range(minCoaSize, maxCoaSize);
 
-            ApplyCoatOfArms();
+            Flag.ApplyCoatOfArms();
         }
     }
 }

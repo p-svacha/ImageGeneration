@@ -76,12 +76,14 @@
     <Compile Include="Scripts\Flag.cs" />
     <Compile Include="Scripts\Helper\DictionaryExtensions.cs" />
     <Compile Include="Scripts\Helper\Helper.cs" />
+    <Compile Include="Scripts\Helper\RandomExtensions.cs" />
     <Compile Include="Scripts\Patterns\MainPatternId.cs" />
     <Compile Include="Scripts\Patterns\Pattern_Checkers.cs" />
     <Compile Include="Scripts\Patterns\Pattern_Rays.cs" />
     <Compile Include="Scripts\Patterns\Pattern_ScatteredStripesAndSymbols.cs" />
     <Compile Include="Scripts\Patterns\Pattern_Cross.cs" />
     <Compile Include="Scripts\Patterns\Pattern_Diagonal.cs" />
+    <Compile Include="Scripts\Shapes\LineModifierType.cs" />
     <Compile Include="Scripts\Shapes\Rectangle.cs" />
     <Compile Include="Scripts\Symbol\SymbolId.cs" />
     <Compile Include="Scripts\Symbol\Symbol_Cross.cs" />

@@ -32,6 +32,7 @@ namespace FlagGeneration
         private const float MAX_RADIUS_RATIO = 0.8f;
 
         private const float HALF_STAR_CHANCE = 0.07f;
+        private const float HALF_STAR_MOVED_CHANCE = 0.7f;
 
         // Instance values
         private int NumSpikes;
@@ -39,15 +40,15 @@ namespace FlagGeneration
         private bool HalfStar;
         private bool HalfStarMoved;
 
-        public Symbol_Special_Star(FlagMainPattern flag, Random R) : base(flag, R)
+        public Symbol_Special_Star(Flag flag) : base(flag)
         {
             NumSpikes = NumSpikesProbabilities.GetWeightedRandomElement(R);
-            RadiusRatio = RandomRange(MIN_RADIUS_RATIO, MAX_RADIUS_RATIO);
-            HalfStar = R.NextDouble() < HALF_STAR_CHANCE;
-            HalfStarMoved = R.NextDouble() < 0.7f;
+            RadiusRatio = R.Range(MIN_RADIUS_RATIO, MAX_RADIUS_RATIO);
+            HalfStar = R.Check(HALF_STAR_CHANCE);
+            HalfStarMoved = R.Check(HALF_STAR_MOVED_CHANCE);
         }
 
-        public override void Draw(SvgDocument Svg, Vector2 center, float size, float angle, Color primaryColor, Color secondaryColor)
+        public override void Draw(Vector2 center, float size, float angle, Color primaryColor, Color secondaryColor)
         {
             float startAngle = angle + 180;
             float outerRadius = size * 0.5f;
@@ -86,7 +87,7 @@ namespace FlagGeneration
                     vertices[i] = new Vector2(x, y);
                 }
             }
-            Flag.DrawPolygon(Svg, vertices, primaryColor);
+            Flag.DrawPolygon(vertices, primaryColor);
 
             if (HasFrame && !HalfStar && RadiusRatio > 0.3f)
             {
@@ -103,7 +104,7 @@ namespace FlagGeneration
                     float y = center.Y + (float)(radius * Math.Cos(DegreeToRadian(curAngle)));
                     framedVertices[i] = new Vector2(x, y);
                 }
-                Flag.DrawPolygon(Svg, framedVertices, secondaryColor);
+                Flag.DrawPolygon(framedVertices, secondaryColor);
             }
         }
     }

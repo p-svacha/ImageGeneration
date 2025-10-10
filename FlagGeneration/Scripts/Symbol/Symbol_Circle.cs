@@ -12,15 +12,15 @@ namespace FlagGeneration
 {
     class Symbol_Circle : Symbol
     {
-        public Symbol_Circle(FlagMainPattern flag, Random R) : base(flag, R) { }
+        public Symbol_Circle(Flag flag) : base(flag) { }
 
-        public override void Draw(SvgDocument Svg, Vector2 center, float size, float angle, Color primaryColor, Color secondaryColor)
+        public override void Draw(Vector2 center, float size, float angle, Color primaryColor, Color secondaryColor)
         {
-            Flag.DrawCircle(Svg, center, size / 2, primaryColor);
+            Flag.DrawCircle(center, size / 2, primaryColor);
 
             if (HasFrame)
             {
-                Flag.DrawCircle(Svg, center, (size / 2) * FrameWidth, secondaryColor);
+                Flag.DrawCircle(center, (size / 2) * FrameWidth, secondaryColor);
             }
         }
     }

@@ -8,14 +8,9 @@ namespace FlagGeneration
 {
     public static class Helper
     {
-        public static float RandomRange(Random R, float min, float max)
+        public static float DegToRad(float angle)
         {
-            return (float)R.NextDouble() * (max - min) + min;
-        }
-
-        public static int RandomRange(Random R, int min, int max)
-        {
-            return R.Next(max - min + 1) + min;
+            return (float)((Math.PI / 180f) * angle);
         }
     }
 }

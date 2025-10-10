@@ -35,7 +35,7 @@ namespace FlagGeneration
             switch(chosenFrameType)
             {
                 case FrameType.Circle:
-                    Flag.DrawCircle(Svg, Position, Size/2, PrimaryColor);
+                    Flag.DrawCircle(Position, Size/2, PrimaryColor);
                     coaSize = Size * 0.8f;
                     break;
 
@@ -43,7 +43,7 @@ namespace FlagGeneration
                     int numCorners = R.Next(17) + 8;
                     float startAngle = 180;
                     float outerRadius = Size * 0.5f;
-                    float innerRadius = outerRadius * Flag.RandomRange(0.6f, 0.95f);
+                    float innerRadius = outerRadius * R.Range(0.6f, 0.95f);
 
                     int numVertices = numCorners * 2;
                     Vector2[] vertices = new Vector2[numVertices];
@@ -60,21 +60,16 @@ namespace FlagGeneration
                         vertices[i] = new Vector2(x, y);
                     }
 
-                    Flag.DrawPolygon(Svg, vertices, PrimaryColor);
+                    Flag.DrawPolygon(vertices, PrimaryColor);
 
                     coaSize = innerRadius * 2 * 0.8f;
                     break;
             }
 
-            // Draw COA inside frame
-            if (Flag.FlagColors == null) Flag.FlagColors = new List<Color>();
-            if (Flag.FlagColors.Contains(PrimaryColor)) Flag.FlagColors.Remove(PrimaryColor);
-            Flag.FlagColors.Add(Flag.ColorManager.GetRandomColor(Flag.FlagColors));
-
-            Color innerCoaPrimaryColor = Flag.FlagColors[R.Next(0, Flag.FlagColors.Count)];
-            Color innerCoaSecondaryColor = Flag.ColorManager.GetSecondaryColor(innerCoaPrimaryColor, Flag.FlagColors);
+            // Draw COA inside frame (frame has PrimaryColor as color)
+            List<Color> forbiddenCoaColors = new List<Color>() { PrimaryColor };
             CoatOfArms coa = Flag.GetRandomCoa();
-            coa.Draw(Flag, Position, coaSize, innerCoaPrimaryColor, innerCoaSecondaryColor);
+            coa.Draw(Flag, Position, coaSize, forbiddenCoaColors);
         }
     }
 }

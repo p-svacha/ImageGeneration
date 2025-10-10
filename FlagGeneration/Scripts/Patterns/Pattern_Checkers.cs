@@ -75,12 +75,14 @@ namespace FlagGeneration
             {SymbolPattern.Center, 50 }
         };
 
-        public override void DoApply()
+        public Pattern_Checkers(Flag flag) : base(flag) { }
+
+        protected override void DoApply()
         {
-            CheckersColor1 = ColorManager.GetRandomColor();
-            CheckersColor2 = ColorManager.GetRandomColor(CheckersColor1);
-            CheckersColor3 = ColorManager.GetRandomColor(CheckersColor1, CheckersColor2);
-            DrawRectangle(0, 0, FlagWidth, FlagHeight, CheckersColor1);
+            CheckersColor1 = Flag.GetRandomColor();
+            CheckersColor2 = Flag.GetRandomColor(CheckersColor1);
+            CheckersColor3 = Flag.GetRandomColor(CheckersColor1, CheckersColor2);
+            Flag.DrawRectangle(0, 0, AreaWidth, AreaHeight, CheckersColor1);
 
             Axis axis = AxisChances.GetWeightedRandomElement(R);
 
@@ -111,8 +113,8 @@ namespace FlagGeneration
         /// </summary>
         private void DrawStraightSymbols(int numTilesX, int numTilesY, ColorScheme colorScheme, SpecialShift specialShift, SymbolPattern symbolPattern)
         {
-            float tileWidth = FlagWidth / numTilesX;
-            float tileHeight = FlagHeight / numTilesY;
+            float tileWidth = AreaWidth / numTilesX;
+            float tileHeight = AreaHeight / numTilesY;
             for (int y = 0; y < numTilesY + 1; y++)
             {
                 for (int x = 0; x < numTilesX + 1; x++)
@@ -125,17 +127,17 @@ namespace FlagGeneration
                         if (specialShift == SpecialShift.XAxis && y % 2 == 1 && numTilesY > 2) xPos -= tileWidth / 2;
                         float yPos = y * tileHeight;
                         if (specialShift == SpecialShift.YAxis && x % 2 == 1 && numTilesX > 2) yPos -= tileHeight / 2;
-                        DrawRectangle(xPos, yPos, tileWidth, tileHeight, color);
+                        Flag.DrawRectangle(xPos, yPos, tileWidth, tileHeight, color);
                     }
                 }
             }
 
             if (specialShift != SpecialShift.None) return; // Don't draw symbols on special shifted patterns
 
-            Symbol symbol = GetRandomSymbol();
+            Symbol symbol = Flag.GetRandomSymbol();
             float symbolMaxSize = Math.Min(tileWidth, tileHeight) * 0.95f;
             float symbolMinSize = symbolMaxSize * 0.6f;
-            float symbolSize = RandomRange(symbolMinSize, symbolMaxSize);
+            float symbolSize = R.Range(symbolMinSize, symbolMaxSize);
 
             switch (symbolPattern)
             {
@@ -146,7 +148,7 @@ namespace FlagGeneration
                     bool hasSingleCenter = (numTilesX % 2 == 1 && numTilesY == 1);
                     if (hasSingleCenter) // If there is only one center checker field, we take a coa instead of symbol
                     {
-                        CoatOfArms coa = GetRandomCoa();
+                        CoatOfArms coa = Flag.GetRandomCoa();
                         DrawStraightCoaOnCheckerField(coa, symbolSize, tileWidth, tileHeight, xCoordCenter, yCoordCenter);
                     }
                     else
@@ -199,8 +201,8 @@ namespace FlagGeneration
         {
             bool isShifted = R.NextDouble() < DIAGONAL_SHIFT_CHANCE;
 
-            float diamondWidth = FlagWidth / (numTilesX - 1);
-            float diamondHeight = FlagHeight / (numTilesY - 1);
+            float diamondWidth = AreaWidth / (numTilesX - 1);
+            float diamondHeight = AreaHeight / (numTilesY - 1);
             for (int y = 0; y < numTilesY; y++)
             {
                 for (int x = 0; x < numTilesX; x++)
@@ -216,18 +218,18 @@ namespace FlagGeneration
                                 new Vector2(center.X + diamondWidth / 2, center.Y),
                                 new Vector2(center.X, center.Y + diamondHeight / 2)
                             };
-                    DrawPolygon(Svg, vertices, color);
+                    Flag.DrawPolygon(vertices, color);
 
                 }
             }
 
             if (specialShift != SpecialShift.None) return; // Don't draw symbols on special shifted patterns
 
-            Symbol symbol = GetRandomSymbol();
+            Symbol symbol = Flag.GetRandomSymbol();
 
             float symbolMaxSize = Geometry.GetTriangleHeight(new Vector2(diamondWidth, 0), new Vector2(0, diamondHeight), new Vector2(0, 0));
             float symbolMinSize = symbolMaxSize * 0.4f;
-            float symbolSize = RandomRange(symbolMinSize, symbolMaxSize);
+            float symbolSize = R.Range(symbolMinSize, symbolMaxSize);
 
             switch (symbolPattern)
             {
@@ -252,7 +254,7 @@ namespace FlagGeneration
                             }
                         }
 
-                        CoatOfArms coa = GetRandomCoa();
+                        CoatOfArms coa = Flag.GetRandomCoa();
                         DrawDiagonalCoaOnCheckerField(coa, symbolSize, diamondWidth, diamondHeight, xCoordCenter, yCoordCenter, halfShift, isShifted);
                     }
                     else if (numTilesX > 2 && numTilesY > 2)
@@ -335,7 +337,7 @@ namespace FlagGeneration
             float yPos = yCoord * tileHeight + tileHeight / 2;
             Color symbolColor = ((xCoord + yCoord) % 2 == 0) ? CheckersColor1 : CheckersColor2;
             Color symbolColor2 = symbolColor == CheckersColor1 ? CheckersColor2 : CheckersColor1;
-            symbol.Draw(Svg, new Vector2(xPos, yPos), symbolSize, 0, symbolColor, symbolColor2);
+            symbol.Draw(new Vector2(xPos, yPos), symbolSize, 0, symbolColor, symbolColor2);
         }
 
         /// <summary>
@@ -345,9 +347,8 @@ namespace FlagGeneration
         {
             float xPos = xCoord * tileWidth + tileWidth / 2;
             float yPos = yCoord * tileHeight + tileHeight / 2;
-            Color coaPrimaryColor = ((xCoord + yCoord) % 2 == 0) ? CheckersColor1 : CheckersColor2;
-            Color coaSecondaryColor = ColorManager.GetSecondaryColor(coaPrimaryColor, new List<Color>() { CheckersColor1, CheckersColor2, CheckersColor3 });
-            coa.Draw(this, new Vector2(xPos, yPos), coaSize, coaPrimaryColor, coaSecondaryColor);
+            Color forbiddenColor = ((xCoord + yCoord) % 2 == 0) ? CheckersColor2 : CheckersColor1;
+            coa.Draw(Flag, new Vector2(xPos, yPos), coaSize, new List<Color>() { forbiddenColor });
         }
 
         /// <summary>
@@ -358,7 +359,7 @@ namespace FlagGeneration
             Vector2 center = GetDiagonalCheckerPosition(xCoord, yCoord, diamondWidth, diamondHeight, halfShift, isShifted, SpecialShift.None);
             Color symbolColor = halfShift ? CheckersColor2 : CheckersColor1;
             Color symbolColor2 = symbolColor == CheckersColor1 ? CheckersColor2 : CheckersColor1;
-            symbol.Draw(Svg, new Vector2(center.X, center.Y), symbolSize, 0, symbolColor, symbolColor2);
+            symbol.Draw(new Vector2(center.X, center.Y), symbolSize, 0, symbolColor, symbolColor2);
         }
 
         /// <summary>
@@ -367,9 +368,8 @@ namespace FlagGeneration
         private void DrawDiagonalCoaOnCheckerField(CoatOfArms coa, float coaSize, float diamondWidth, float diamondHeight, int xCoord, int yCoord, bool halfShift, bool isShifted)
         {
             Vector2 center = GetDiagonalCheckerPosition(xCoord, yCoord, diamondWidth, diamondHeight, halfShift, isShifted, SpecialShift.None);
-            Color coaPrimaryColor = halfShift ? CheckersColor2 : CheckersColor1;
-            Color coaSecondaryColor = ColorManager.GetSecondaryColor(coaPrimaryColor, new List<Color>() { CheckersColor1, CheckersColor2, CheckersColor3 });
-            coa.Draw(this, new Vector2(center.X, center.Y), coaSize, coaPrimaryColor, coaSecondaryColor);
+            Color forbiddenColor = halfShift ? CheckersColor1 : CheckersColor2;
+            coa.Draw(Flag, new Vector2(center.X, center.Y), coaSize, new List<Color>() { forbiddenColor });
         }
 
         /// <summary>

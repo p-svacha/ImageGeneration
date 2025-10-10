@@ -39,9 +39,9 @@ namespace FlagGeneration
             Reset();
 
             float startAngle = R.Next(0, 4) * 90;
-            Shapes.Add(new Shape_EmptyRoot(Shape.GetNextId(), Vector2.Zero, startAngle));
+            Shapes.Add(new Shape_EmptyRoot(Flag, Shape.GetNextId(), Vector2.Zero, startAngle));
 
-            int depth = Helper.RandomRange(R, MIN_DEPTH, MAX_DEPTH);
+            int depth = R.Range(MIN_DEPTH, MAX_DEPTH);
             int counter = 0;
             while((counter < 100) && (counter < depth || Shapes.All(x => x.IsEmpty) || Shapes.Any(x => x.IsEmpty && x.CanApplyRule)))
             {
@@ -49,7 +49,7 @@ namespace FlagGeneration
                 {
                     foreach (Shape s in Shapes.Where(x => x.Type == ShapeType.Empty)) s.Type = ShapeType.EmptyLeaf;
                 }
-                ApplyRandomRule(Svg, Flag, R, PrimaryColor);
+                ApplyRandomRule(PrimaryColor);
                 counter++;
             }
 
@@ -62,14 +62,14 @@ namespace FlagGeneration
             Vector2 symbolCenter = new Vector2((symbolMinX + symbolMaxX) / 2, (symbolMinY + symbolMaxY) / 2);
 
             // Console.WriteLine("Depth: " + depth + ", Center: " + symbolCenter + ", Dimensions: " + symbolMinX + "/" + symbolMinY + " => " + symbolMaxX + "/" + symbolMaxY + ": " + symbolSize);
-            foreach (Shape s in Shapes.Where(x => !x.IsEmpty)) s.Draw(Svg, Flag, R, Position - (symbolCenter * scaleFactor / 2), scaleFactor, PrimaryColor);
+            foreach (Shape s in Shapes.Where(x => !x.IsEmpty)) s.Draw(Position - (symbolCenter * scaleFactor / 2), scaleFactor, PrimaryColor);
         }
 
         private void Reset()
         {
             Shapes.Clear();
         }
-        private void ApplyRandomRule(SvgDocument Svg, FlagMainPattern flag, Random R, Color c)
+        private void ApplyRandomRule(Color c)
         {
             List<int> candidateShapeIds = Shapes.Where(x => x.IsEmpty && x.CanApplyRule).Select(x => x.Id).Distinct().ToList();
             if (candidateShapeIds.Count == 0) return;
@@ -86,7 +86,7 @@ namespace FlagGeneration
             foreach (Shape targetShape in sourceShapes)
             {
                 targetShape.CanApplyRule = false;
-                targetRule.Apply(Svg, flag, Shapes, targetShape, c, nextIds.ToArray());
+                targetRule.Apply(Flag, Shapes, targetShape, c, nextIds.ToArray());
             }
         }
 
@@ -105,6 +105,7 @@ namespace FlagGeneration
         {
             private static int IdKey = 0;
 
+            public Flag Flag;
             public int Id; // Shapes with the same id get applied the same rules
             public ShapeType Type;
             public Vector2 Position;
@@ -113,20 +114,21 @@ namespace FlagGeneration
             public bool CanApplyRule;
             public bool IsEmpty;
 
-            public Shape(int id, float angle)
+            public Shape(Flag flag, int id, float angle)
             {
+                Flag = flag;
                 Id = id;
                 Angle = angle;
                 CanApplyRule = true;
             }
 
-            public abstract void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float scaleFactor, Color color);
+            public abstract void Draw(Vector2 pos, float scaleFactor, Color color);
             public static int GetNextId() { return IdKey++; }
         }
 
         public class Shape_Empty : Shape
         {
-            public Shape_Empty(int id, Vector2 position, float angle) : base(id, angle)
+            public Shape_Empty(Flag flag, int id, Vector2 position, float angle) : base(flag, id, angle)
             {
                 Type = ShapeType.Empty;
                 Position = position;
@@ -134,12 +136,12 @@ namespace FlagGeneration
                 IsEmpty = true;
             }
 
-            public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float scaleFactor, Color color) { }
+            public override void Draw(Vector2 pos, float scaleFactor, Color color) { }
         }
 
         public class Shape_EmptyRoot : Shape
         {
-            public Shape_EmptyRoot(int id, Vector2 position, float angle) : base(id, angle)
+            public Shape_EmptyRoot(Flag flag, int id, Vector2 position, float angle) : base(flag, id, angle)
             {
                 Type = ShapeType.EmptyRoot;
                 Position = position;
@@ -147,12 +149,12 @@ namespace FlagGeneration
                 IsEmpty = true;
             }
 
-            public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float scaleFactor, Color color) { }
+            public override void Draw(Vector2 pos, float scaleFactor, Color color) { }
         }
 
         public class Shape_EmptyLeaf : Shape
         {
-            public Shape_EmptyLeaf(int id, Vector2 position, float angle) : base(id, angle)
+            public Shape_EmptyLeaf(Flag flag, int id, Vector2 position, float angle) : base(flag, id, angle)
             {
                 Type = ShapeType.EmptyLeaf;
                 Position = position;
@@ -160,12 +162,12 @@ namespace FlagGeneration
                 IsEmpty = true;
             }
 
-            public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float scaleFactor, Color color) { }
+            public override void Draw(Vector2 pos, float scaleFactor, Color color) { }
         }
 
         public class Shape_Circle : Shape
         {
-            public Shape_Circle(int id, Vector2 position, float radius, float angle) : base(id, angle)
+            public Shape_Circle(Flag flag, int id, Vector2 position, float radius, float angle) : base(flag, id, angle)
             {
                 Type = ShapeType.Circle;
                 Position = position;
@@ -173,9 +175,9 @@ namespace FlagGeneration
                 IsEmpty = false;
             }
 
-            public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float scaleFactor, Color color)
+            public override void Draw(Vector2 pos, float scaleFactor, Color color)
             {
-                flag.DrawCircle(Svg, pos + (Position * scaleFactor / 2), Dimensions.X * scaleFactor / 2, color);
+                Flag.DrawCircle(pos + (Position * scaleFactor / 2), Dimensions.X * scaleFactor / 2, color);
             }
         }
         
@@ -183,7 +185,7 @@ namespace FlagGeneration
         {
             private List<Vector2> Vertices;
 
-            public Shape_Polygon(int id, Vector2 position, float angle, List<Vector2> vertices) : base(id, angle)
+            public Shape_Polygon(Flag flag, int id, Vector2 position, float angle, List<Vector2> vertices) : base(flag, id, angle)
             {
                 Type = ShapeType.Polygon;
                 Vertices = vertices;
@@ -198,7 +200,7 @@ namespace FlagGeneration
                 IsEmpty = false;
             }
 
-            public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float scaleFactor, Color color)
+            public override void Draw(Vector2 pos, float scaleFactor, Color color)
             {
                 List<Vector2> realVertices = new List<Vector2>();
                 Vector2 worldPos = pos + (Position * scaleFactor) / 2;
@@ -210,7 +212,7 @@ namespace FlagGeneration
                     Vector2 rotatedVertex = Geometry.RotatePoint(shiftedVertex, worldPos, -Angle);
                     realVertices.Add(rotatedVertex);
                 }
-                flag.DrawPolygon(Svg, realVertices.ToArray(), color);
+                Flag.DrawPolygon(realVertices.ToArray(), color);
             }
         }
 
@@ -220,7 +222,7 @@ namespace FlagGeneration
             private float InnerRadius;
             private float InnerOffset;
 
-            public Shape_Moon(int id, Vector2 position, float angle, float outerRadius, float innerRadius, float innerOffset) : base(id, angle)
+            public Shape_Moon(Flag flag, int id, Vector2 position, float angle, float outerRadius, float innerRadius, float innerOffset) : base(flag, id, angle)
             {
                 Type = ShapeType.Polygon;
                 OuterRadius = outerRadius;
@@ -231,13 +233,13 @@ namespace FlagGeneration
                 IsEmpty = false;
             }
 
-            public override void Draw(SvgDocument Svg, FlagMainPattern flag, Random R, Vector2 pos, float scaleFactor, Color color)
+            public override void Draw(Vector2 pos, float scaleFactor, Color color)
             {
                 Vector2 worldPos = pos + (Position * scaleFactor / 2);
                 float worldOuterRadius = OuterRadius * scaleFactor / 2;
                 float worldInnerRadius = InnerRadius * scaleFactor / 2;
                 float worldInnerOffset = InnerOffset * scaleFactor / 2;
-                flag.DrawMoon(Svg, worldPos, worldOuterRadius, worldInnerRadius, worldInnerOffset, Angle, color);
+                Flag.DrawMoon(worldPos, worldOuterRadius, worldInnerRadius, worldInnerOffset, Angle, color);
             }
         }
 
@@ -245,7 +247,7 @@ namespace FlagGeneration
         public abstract class Rule
         {
             public abstract int GetChanceToAppearFor(ShapeType type);
-            public abstract void Apply(SvgDocument Svg, FlagMainPattern flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds);
+            public abstract void Apply(Flag flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds);
             public abstract void GenerateNewRandomValues(Random R);
         }
 
@@ -259,13 +261,13 @@ namespace FlagGeneration
                 if (type == ShapeType.EmptyLeaf || type == ShapeType.Empty) return 6;
                 else return 0;
             }
-            public override void Apply(SvgDocument Svg, FlagMainPattern flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds)
+            public override void Apply(Flag flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds)
             {
-                shapes.Add(new Shape_Circle(nextIds[0], shape.Position, Size, shape.Angle));
+                shapes.Add(new Shape_Circle(flag, nextIds[0], shape.Position, Size, shape.Angle));
             }
             public override void GenerateNewRandomValues(Random R)
             {
-                Size = Helper.RandomRange(R, MIN_SIZE, MAX_SIZE);
+                Size = R.Range(MIN_SIZE, MAX_SIZE);
             }
         }
         public class Rule_EmptyToPolygon : Rule
@@ -304,7 +306,7 @@ namespace FlagGeneration
                 if (type == ShapeType.EmptyLeaf || type == ShapeType.Empty) return 10;
                 else return 0;
             }
-            public override void Apply(SvgDocument Svg, FlagMainPattern flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds)
+            public override void Apply(Flag flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds)
             {
                 List<Vector2> vertices = new List<Vector2>();
                 if (CurrentPolygonType == PolygonType.Square)
@@ -357,13 +359,13 @@ namespace FlagGeneration
                     vertices = Geometry.GetStarVertices(Vector2.Zero, 5, Size / 2, Size / 2 * 0.4f, IsFlipped ? 180 : 0);
                 }
 
-                shapes.Add(new Shape_Polygon(nextIds[0], shape.Position, shape.Angle, vertices));
+                shapes.Add(new Shape_Polygon(flag, nextIds[0], shape.Position, shape.Angle, vertices));
             }
             public override void GenerateNewRandomValues(Random R)
             {
                 CurrentPolygonType = PolygonTypes.GetWeightedRandomElement(R);
-                Size = Helper.RandomRange(R, MIN_SIZE, MAX_SIZE);
-                StretchFactor = R.NextDouble() < STRETCH_CHANCE ? Helper.RandomRange(R, MIN_STRETCH_FACTOR, MAX_STRETCH_FACTOR) : 1;
+                Size = R.Range(MIN_SIZE, MAX_SIZE);
+                StretchFactor = R.NextDouble() < STRETCH_CHANCE ? R.Range(MIN_STRETCH_FACTOR, MAX_STRETCH_FACTOR) : 1;
                 IsFlipped = R.NextDouble() < FLIP_CHANCE;
             }
         }
@@ -387,23 +389,23 @@ namespace FlagGeneration
                 if (type == ShapeType.EmptyLeaf || type == ShapeType.Empty) return 6;
                 else return 0;
             }
-            public override void Apply(SvgDocument Svg, FlagMainPattern flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds)
+            public override void Apply(Flag flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds)
             {
-                shapes.Add(new Shape_Moon(nextIds[0], shape.Position, shape.Angle, OuterRadius, InnerRadius, InnerOffset));
+                shapes.Add(new Shape_Moon(flag, nextIds[0], shape.Position, shape.Angle, OuterRadius, InnerRadius, InnerOffset));
                 if (HasSymbolAtInnerCenter) 
                 {
                     Vector2 innerCenter = Geometry.GetPointOnCircle(shape.Position, InnerOffset, shape.Angle);
-                    shapes.Add(new Shape_EmptyLeaf(nextIds[1], innerCenter, shape.Angle));
+                    shapes.Add(new Shape_EmptyLeaf(flag, nextIds[1], innerCenter, shape.Angle));
                 }
             }
             public override void GenerateNewRandomValues(Random R)
             {
-                OuterRadius = Helper.RandomRange(R, MIN_OUTER_RADIUS, MAX_OUTER_RADIUS);
-                InnerOffset = Helper.RandomRange(R, MIN_INNER_OFFSET * OuterRadius, MAX_INNER_OFFSET * OuterRadius);
+                OuterRadius = R.Range(MIN_OUTER_RADIUS, MAX_OUTER_RADIUS);
+                InnerOffset = R.Range(MIN_INNER_OFFSET * OuterRadius, MAX_INNER_OFFSET * OuterRadius);
 
                 float minInnerRadius = Math.Abs(OuterRadius - InnerOffset);
                 float maxInnerRadius = InnerOffset + OuterRadius;
-                InnerRadius = Helper.RandomRange(R, minInnerRadius, maxInnerRadius);
+                InnerRadius = R.Range(minInnerRadius, maxInnerRadius);
                 HasSymbolAtInnerCenter = R.NextDouble() < SYMBOL_AT_INNER_CENTER_CHANCE;
             }
         }
@@ -463,7 +465,7 @@ namespace FlagGeneration
                 if (type == ShapeType.EmptyRoot || type == ShapeType.Empty) return 10;
                 else return 0;
             }
-            public override void Apply(SvgDocument Svg, FlagMainPattern flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds)
+            public override void Apply(Flag flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds)
             {
                 for(int i = 0; i < NumElements; i++)
                 {
@@ -481,14 +483,14 @@ namespace FlagGeneration
                     if (i == 0 && Mod == Modifier.ReplaceOffsetFirst) id = nextIds[1];
                     if (i % 2 == ModAlternateId && (Mod == Modifier.ReplaceAlternate || Mod == Modifier.ReplaceOffsetAlternate)) id = nextIds[1];
 
-                    shapes.Add(new Shape_Empty(id, shape.Position + offset, angle));
+                    shapes.Add(new Shape_Empty(flag, id, shape.Position + offset, angle));
                 }
-                if (KeepCenter) shapes.Add(new Shape_EmptyLeaf(nextIds[2], shape.Position, shape.Angle));
+                if (KeepCenter) shapes.Add(new Shape_EmptyLeaf(flag, nextIds[2], shape.Position, shape.Angle));
             }
             public override void GenerateNewRandomValues(Random R)
             {
-                NumElements = Helper.RandomRange(R, MIN_ELEMENTS, MAX_ELEMENTS);
-                Radius = Helper.RandomRange(R, MIN_RADIUS, MAX_RADIUS);
+                NumElements = R.Range(MIN_ELEMENTS, MAX_ELEMENTS);
+                Radius = R.Range(MIN_RADIUS, MAX_RADIUS);
                 KeepCenter = R.NextDouble() < KEEP_CENTER_CHANCE;
                 FlipAngle = FlipAngles.GetWeightedRandomElement(R);
 
@@ -498,7 +500,7 @@ namespace FlagGeneration
                     Mod == Modifier.ReplaceOffsetAlternate && NumElements % 2 != 0 ||
                     Mod == Modifier.ReplaceAlternate && NumElements % 2 != 0)
                     Mod = Modifiers.GetWeightedRandomElement(R);
-                ModOffsetMultiplier = Helper.RandomRange(R, MOD_MIN_OFFSET_MULTIPLIER, MOD_MAX_OFFSET_MULTIPLIER);
+                ModOffsetMultiplier = R.Range(MOD_MIN_OFFSET_MULTIPLIER, MOD_MAX_OFFSET_MULTIPLIER);
                 ModAlternateId = R.Next(0, 2);
             }
         }
@@ -514,14 +516,14 @@ namespace FlagGeneration
                 if (type == ShapeType.Empty) return 10;
                 else return 0;
             }
-            public override void Apply(SvgDocument Svg, FlagMainPattern flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds)
+            public override void Apply(Flag flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds)
             {
-                shapes.Add(new Shape_EmptyLeaf(nextIds[0], shape.Position, shape.Angle)); // Copy of source
-                shapes.Add(new Shape_Empty(nextIds[1], shape.Position + Geometry.GetPointOnCircle(Vector2.Zero, Distance, shape.Angle), shape.Angle)); // Extended
+                shapes.Add(new Shape_EmptyLeaf(flag, nextIds[0], shape.Position, shape.Angle)); // Copy of source
+                shapes.Add(new Shape_Empty(flag, nextIds[1], shape.Position + Geometry.GetPointOnCircle(Vector2.Zero, Distance, shape.Angle), shape.Angle)); // Extended
             }
             public override void GenerateNewRandomValues(Random R)
             {
-                Distance = Helper.RandomRange(R, MIN_DISTANCE, MAX_DISTANCE);
+                Distance = R.Range(MIN_DISTANCE, MAX_DISTANCE);
             }
         }
         

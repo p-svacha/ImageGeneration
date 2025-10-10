@@ -45,7 +45,7 @@ namespace FlagGeneration
             prefab.Stroke = colServ;
             foreach (SvgElement elem in prefab.Children) FillElement(elem, colServ);
 
-            Svg.Children.Add(prefab);
+            Flag.DrawSvgPrefab(prefab);
             
         }
 

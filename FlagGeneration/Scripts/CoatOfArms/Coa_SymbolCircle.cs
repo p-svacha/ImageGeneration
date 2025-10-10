@@ -24,12 +24,14 @@ namespace FlagGeneration
         {
             Symbol symbol = Flag.GetRandomSymbol();
 
+            Color secondaryColor = Flag.GetRandomColor(PrimaryColor);
+
             bool hasStaticAngle = R.NextDouble() < STATIC_ANGLE_CHANCE;
 
-            int numSymbols = Flag.RandomRange(MIN_SYMBOLS, MAX_SYMBOLS);
+            int numSymbols = R.Range(MIN_SYMBOLS, MAX_SYMBOLS);
             float minSymbolSize = Size * 0.1f + (Math.Min((MAX_SYMBOLS - numSymbols), 10) * Size * 0.02f);
             float maxSymbolSize = Size * 0.1f + (Math.Min((MAX_SYMBOLS - numSymbols), 10) * Size * 0.02f);
-            float symbolSize = Flag.RandomRange(minSymbolSize, maxSymbolSize);
+            float symbolSize = R.Range(minSymbolSize, maxSymbolSize);
             float angleStep = 360f / numSymbols;
             float radius = Size * 0.5f - symbolSize * 0.5f;
 
@@ -40,7 +42,7 @@ namespace FlagGeneration
                 float angle = startAngle + i * angleStep;
                 Vector2 position = Geometry.GetPointOnCircle(Position, radius, angle);
                 float symbolAngle = hasStaticAngle ? 0 : angle;
-                symbol.Draw(Svg, position, symbolSize, symbolAngle, PrimaryColor, SecondaryColor);
+                symbol.Draw(position, symbolSize, symbolAngle, PrimaryColor, secondaryColor);
             }
         }
     }

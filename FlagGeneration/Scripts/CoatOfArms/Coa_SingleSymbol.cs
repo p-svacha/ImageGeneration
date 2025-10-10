@@ -22,7 +22,7 @@ namespace FlagGeneration
             float angle = 0f;
             if (R.NextDouble() < TILT_CHANCE) angle = R.Next(0, 360);
 
-            symbol.Draw(Svg, Position, Size, angle, PrimaryColor, SecondaryColor);
+            symbol.Draw(Position, Size, angle, PrimaryColor, Flag.GetRandomColor(PrimaryColor));
         }
     }
 }

@@ -46,6 +46,15 @@ namespace FlagGeneration
             return GetRandomColor(excludedColors.ToList());
         }
 
+        public Color GetRandomColorFromCandidates(List<Color> candidates)
+        {
+            if (candidates.Count == 0) throw new Exception("candidates must have elements.");
+            if (candidates.Count == 1) return candidates[0];
+
+            Dictionary<Color, int> colorCandidates = Colors.Where(x => candidates.Contains(x.Key)).ToDictionary(x => x.Key, y => y.Value);
+            return colorCandidates.GetWeightedRandomElement(R);
+        }
+
         /// <summary>
         /// Returns a list of x colors without duplicates.
         /// </summary>

@@ -29,13 +29,15 @@ namespace FlagGeneration
         public static string Args1_Type;
         public static int Args2_Int;
         public static string Args3_Format;
+
+        private static bool DEBUG = false;
+
         // args[0] is file path where the flag gets saved to
         static void Main(string[] args)
         {
             Random seedRng = new Random();
-            FlagGenerator Gen = new FlagGenerator();
 
-            if(args.Length != 4) throw new Exception("Invalid parameters.\nThe program must be run with 4 parameters: TargetDirectory, s/m (s for single flag with specified seed, m for multiple random flags), int (seed for single flag, amount for multiple flags), svg/png (format)");
+            if(args.Length != 4 && args[4] != "debug") throw new Exception("Invalid parameters.\nThe program must be run with 4 parameters: TargetDirectory, s/m (s for single flag with specified seed, m for multiple random flags), int (seed for single flag, amount for multiple flags), svg/png (format)");
 
             Args0_Path = args[0];
             if (!Directory.Exists(Args0_Path)) throw new Exception("Directory " + Args0_Path + " not found.");
@@ -45,10 +47,12 @@ namespace FlagGeneration
             Args3_Format = args[3];
             if (Args3_Format != "svg" && Args3_Format != "png") throw new Exception("4. param needs to be \"svg\" for .svg files or \"png\" .png files.");
 
+            DEBUG = args.Length > 4 && args[4] == "debug";
+
             if(Args1_Type == "s") // Generate a single flag with 
             {
                 string fullPath = Args0_Path + "/generatedFlag";
-                GenerateAndSaveFlag(Gen, fullPath, Args2_Int, Args3_Format);
+                GenerateAndSaveFlag(fullPath, Args2_Int, Args3_Format);
             }
             else if(Args1_Type == "m") // Generate multiple random flags
             {
@@ -56,15 +60,17 @@ namespace FlagGeneration
                 {
                     int seed = seedRng.Next(Int32.MinValue, Int32.MaxValue);
                     string fullPath = Args0_Path + "/flag_" + i;
-                    GenerateAndSaveFlag(Gen, fullPath, seed, Args3_Format);
+                    GenerateAndSaveFlag(fullPath, seed, Args3_Format);
                 }
             } 
         }
 
-        private static void GenerateAndSaveFlag(FlagGenerator gen, string path , int seed, string format)
+        private static void GenerateAndSaveFlag(string path , int seed, string format)
         {
+            DebugMessage("Generating flag with seed " + seed);
+
             SvgDocument Svg;
-            Svg = gen.GenerateFlag(seed);
+            Svg = FlagGenerator.GenerateFlag(seed);
             string fullPath = path;
             if (format == "png")
             {
@@ -78,6 +84,11 @@ namespace FlagGeneration
             }
 
             Console.WriteLine("Saved " + fullPath + " with seed " + seed);
+        }
+
+        public static void DebugMessage(string msg)
+        {
+            if(DEBUG) Console.WriteLine("## DEBUG: " + msg);
         }
     }
 }

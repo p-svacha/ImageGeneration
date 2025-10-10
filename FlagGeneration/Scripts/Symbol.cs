@@ -11,8 +11,8 @@ namespace FlagGeneration
 {
     public abstract class Symbol
     {
-        protected FlagMainPattern Flag;
-        protected Random R;
+        protected Flag Flag;
+        protected Random R => Flag.R;
 
         protected const float FRAME_CHANCE = 0.1f;
         protected float MIN_FRAME_WIDTH = 0.5f; // relative to outer
@@ -21,29 +21,19 @@ namespace FlagGeneration
         protected bool HasFrame;
         protected float FrameWidth;
 
-        protected Symbol(FlagMainPattern flag, Random r)
+        protected Symbol(Flag flag)
         {
             Flag = flag;
-            R = r;
             OverrideValues();
 
-            if (R.NextDouble() < FRAME_CHANCE)
+            if (R.Check(FRAME_CHANCE))
             {
                 HasFrame = true;
-                FrameWidth = Flag.RandomRange(MIN_FRAME_WIDTH, MAX_FRAME_WIDTH);
+                FrameWidth = R.Range(MIN_FRAME_WIDTH, MAX_FRAME_WIDTH);
             }
         }
 
         protected virtual void OverrideValues() { }
-        public abstract void Draw(SvgDocument Svg, Vector2 pos, float size, float angle, Color primaryColor, Color secondaryColor);
-
-        public int RandomRange(int min, int max)
-        {
-            return R.Next(max - min + 1) + min;
-        }
-        public float RandomRange(float min, float max)
-        {
-            return (float)R.NextDouble() * (max - min) + min;
-        }
+        public abstract void Draw(Vector2 pos, float size, float angle, Color primaryColor, Color secondaryColor);
     }
 }

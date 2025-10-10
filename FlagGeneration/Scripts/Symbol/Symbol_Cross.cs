@@ -20,10 +20,10 @@ namespace FlagGeneration
         private const float X_CHANCE = 0.2f; // chance that + is turned into x
         private bool IsX;
 
-        public Symbol_Cross(FlagMainPattern flag, Random R) : base(flag, R)
+        public Symbol_Cross(Flag flag) : base(flag)
         {
-            CrossWidthRel = RandomRange(MIN_CROSS_WIDTH, MAX_CROSS_WIDTH);
-            IsX = R.NextDouble() < X_CHANCE;
+            CrossWidthRel = R.Range(MIN_CROSS_WIDTH, MAX_CROSS_WIDTH);
+            IsX = R.Check(X_CHANCE);
         }
 
         protected override void OverrideValues()
@@ -31,7 +31,7 @@ namespace FlagGeneration
             MIN_FRAME_WIDTH = 0.8f;
         }
 
-        public override void Draw(SvgDocument Svg, Vector2 center, float size, float angle, Color primaryColor, Color secondaryColor)
+        public override void Draw(Vector2 center, float size, float angle, Color primaryColor, Color secondaryColor)
         {
             float crossWidth = CrossWidthRel * size;
 
@@ -63,7 +63,7 @@ namespace FlagGeneration
                 crossPoints = rotatedPoints;
             }
 
-            Flag.DrawPolygon(Svg, crossPoints.ToArray(), primaryColor);
+            Flag.DrawPolygon(crossPoints.ToArray(), primaryColor);
 
             if (HasFrame)
             {
@@ -97,7 +97,7 @@ namespace FlagGeneration
                     framedCrossPoints = rotatedPoints;
                 }
 
-                Flag.DrawPolygon(Svg, framedCrossPoints.ToArray(), secondaryColor);
+                Flag.DrawPolygon(framedCrossPoints.ToArray(), secondaryColor);
             }
         }
     }

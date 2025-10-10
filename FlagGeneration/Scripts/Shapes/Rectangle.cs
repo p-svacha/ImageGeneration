@@ -14,20 +14,14 @@ namespace FlagGeneration
     /// </summary>
     public class Rectangle
     {
-        private FlagMainPattern Flag;
-        private SvgDocument Svg => Flag.Svg;
+        private Flag Flag;
         private Random R => Flag.R;
-        private ColorManager ColorManager => Flag.ColorManager;
 
         public float X;
         public float Y;
         public float Width;
         public float Height;
         public Color RectangleColor;
-
-        // Content attributes
-        private Color ContentPrimaryColor;
-        private Color ContentSecondaryColor;
 
         private enum FillMethod
         {
@@ -45,7 +39,7 @@ namespace FlagGeneration
         private const float MIN_SYMBOL_SIZE = FlagGenerator.FLAG_HEIGHT * 0.05f;
         private const float SYMBOL_OFFSET_CHANCE = 0.3f; // % chance that every 2nd row or col in the symbol grid has a half offset
 
-        public Rectangle(FlagMainPattern flag, float x, float y, float width, float height, Color color)
+        public Rectangle(Flag flag, float x, float y, float width, float height, Color color)
         {
             Flag = flag;
 
@@ -54,29 +48,6 @@ namespace FlagGeneration
             Width = width;
             Height = height;
             RectangleColor = color;
-        }
-
-        /// <summary>
-        /// Sets a random primary and secondary color for the content of the rectangle, based off the given color chances and rectangle color.
-        /// </summary>
-        public void SetContentColors(Dictionary<Color, int> colorChances)
-        {
-            Dictionary<Color, int> contentColorChances = new Dictionary<Color, int>(colorChances);
-            if (contentColorChances.ContainsKey(RectangleColor)) contentColorChances.Remove(RectangleColor);
-
-            // Primary color
-            if (contentColorChances.Count > 0) ContentPrimaryColor = contentColorChances.GetWeightedRandomElement(R);
-            else ContentPrimaryColor = ColorManager.GetRandomColor(new List<Color>() { RectangleColor });
-
-            // Secondary color
-            if (contentColorChances.Count > 0)
-            {
-                Dictionary<Color, int> secondaryColorChances = new Dictionary<Color, int>(contentColorChances);
-                secondaryColorChances.Remove(ContentPrimaryColor);
-                secondaryColorChances.Add(RectangleColor, 50); // Chance to use the rectangle color as secondary color
-                ContentSecondaryColor = secondaryColorChances.GetWeightedRandomElement(R);
-            }
-            else ContentSecondaryColor = ColorManager.GetRandomColor(new List<Color>() { ContentPrimaryColor });
         }
 
         public void FillRandomly()
@@ -112,7 +83,7 @@ namespace FlagGeneration
 
             float maxSymbolSize = Math.Min(Width, Height) * 0.5f; // Set max size so at least 2 symbols fit
             if (maxSymbolSize < MIN_SYMBOL_SIZE) return;
-            float symbolSize = Flag.RandomRange(MIN_SYMBOL_SIZE, maxSymbolSize);
+            float symbolSize = R.Range(MIN_SYMBOL_SIZE, maxSymbolSize);
 
             // Decide if every 2nd row or col should have a half offset
             bool applyOffset = R.NextDouble() < SYMBOL_OFFSET_CHANCE;
@@ -133,6 +104,10 @@ namespace FlagGeneration
             float totalColMargin = Width - cols * symbolSize;
             float colStep = totalColMargin / (cols + 1);
 
+            // Colors
+            Color symbolColor1 = Flag.GetRandomColor(RectangleColor);
+            Color symbolColor2 = Flag.GetRandomColor(symbolColor1);
+
             for (int y = 0; y < rows; y++)
             {
                 for (int x = 0; x < cols; x++)
@@ -149,7 +124,7 @@ namespace FlagGeneration
                     if (applyColOffset && x % 2 == 1 && y == rows - 1) continue;
 
                     Vector2 symbolPos = new Vector2(xPos + symbolSize * 0.5f, yPos + symbolSize * 0.5f);
-                    symbol.Draw(Svg, symbolPos, symbolSize * 0.8f, 0f, ContentPrimaryColor, ContentSecondaryColor);
+                    symbol.Draw(symbolPos, symbolSize * 0.8f, 0f, symbolColor1, symbolColor2);
                 }
             }
         }
@@ -162,11 +137,10 @@ namespace FlagGeneration
             // Size
             float minCoaSize = Height * 0.5f;
             float maxCoaSize = Height;
-            Flag.CoatOfArmsSize = Flag.RandomRange(minCoaSize, maxCoaSize);
+            Flag.CoatOfArmsSize = R.Range(minCoaSize, maxCoaSize);
 
             // Color
-            Flag.CoatOfArmsPrimaryColor = ContentPrimaryColor;
-            Flag.CoatOfArmsSecondaryColor = ContentSecondaryColor;
+            Flag.CoatOfArmsForbiddenColors = new List<Color>() { RectangleColor };
 
             // Apply
             Flag.ApplyCoatOfArms();
@@ -174,8 +148,9 @@ namespace FlagGeneration
 
         private void FillWithCross()
         {
-            Pattern_Cross cross = new Pattern_Cross();
-            cross.ApplySimpleVersionToRect(Svg, R, ColorManager, X, Y, Width, Height, RectangleColor, Flag.FlagColors);
+            Pattern_Cross cross = new Pattern_Cross(Flag);
+            cross.SetAsSimpleVersion(RectangleColor);
+            cross.ApplyToRect(X, Y, Width, Height);
         }
     }
 }

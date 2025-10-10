@@ -25,8 +25,8 @@ namespace FlagGeneration
         private const float RAY_ORIGIN_CIRCLE_CHANCE = 0.5f;
         private const float RAY_ORIGIN_INNER_CIRCLE_CHANCE = 0.5f;
         private const float RAY_ORIGIN_CIRCLE_UNIQUE_COLOR_CHANCE = 0.3f;
-        private const float RAY_ORIGIN_CIRCLE_SIZE_MIN = FlagHeight * 0.07f;
-        private const float RAY_ORIGIN_CIRCLE_SIZE_MAX = FlagHeight * 0.3f;
+        private const float RAY_ORIGIN_CIRCLE_SIZE_MIN = 0.07f; // % of area height
+        private const float RAY_ORIGIN_CIRCLE_SIZE_MAX = 0.3f; // % of area height
 
 
         private Dictionary<int, int> NumRays = new Dictionary<int, int>()
@@ -100,7 +100,9 @@ namespace FlagGeneration
             {RaySpacing.Alternating, 6 }
         };
 
-        public override void DoApply()
+        public Pattern_Rays(Flag flag) : base(flag) { }
+
+        protected override void DoApply()
         {
             int numRays = NumRays.GetWeightedRandomElement(R);
             RayOrigin rayOrigin = RayOrigins.GetWeightedRandomElement(R);
@@ -109,7 +111,7 @@ namespace FlagGeneration
 
             RaySpacing raySpacing = RaySpacings.GetWeightedRandomElement(R);
             if (numRays % 2 != 0) raySpacing = RaySpacing.Even;
-            AlternateAngleOffset = RandomRange(ALTERNATE_ANGLE_OFFSET_MIN, ALTERNATE_ANGLE_OFFSET_MAX);
+            AlternateAngleOffset = R.Range(ALTERNATE_ANGLE_OFFSET_MIN, ALTERNATE_ANGLE_OFFSET_MAX);
 
             List<Color> rayColors = GetRayColors(numRays, rayOrigin);
             DrawRays(rayOrigin, rayColors, raySpacing);
@@ -134,26 +136,26 @@ namespace FlagGeneration
             Vector2 origin = GetOriginPoint(rayOrigin);
             if(R.NextDouble() < RAY_ORIGIN_CIRCLE_CHANCE)
             {
-                Color additionalRandomColor = ColorManager.GetRandomColor(FlagColors);
-                Color circleColor = FlagColors[R.Next(0, FlagColors.Count)];
+                Color additionalRandomColor = Flag.GetRandomUnusedColor();
+                Color circleColor = Flag.GetRandomUsedColor();
                 if (ChosenColorScheme == ColorScheme.Unique) circleColor = additionalRandomColor; // If ray colors are unique, so is the overlay
                 else if (R.NextDouble() < RAY_ORIGIN_CIRCLE_UNIQUE_COLOR_CHANCE) circleColor = additionalRandomColor;
 
-                float circleRadius = RandomRange(RAY_ORIGIN_CIRCLE_SIZE_MIN, RAY_ORIGIN_CIRCLE_SIZE_MAX);
+                float circleRadius = R.Range(RAY_ORIGIN_CIRCLE_SIZE_MIN * AreaHeight, RAY_ORIGIN_CIRCLE_SIZE_MAX * AreaHeight);
                 if (rayOrigin == RayOrigin.BotLeftCorner || rayOrigin == RayOrigin.BotRightCorner || rayOrigin == RayOrigin.TopLeftCorner || rayOrigin == RayOrigin.TopRightCorner) circleRadius *= 2f;
                 if (rayOrigin == RayOrigin.BotCenter || rayOrigin == RayOrigin.RightCenter || rayOrigin == RayOrigin.TopCenter || rayOrigin == RayOrigin.LeftCenter) circleRadius *= 1.5f;
 
-                DrawCircle(Svg, origin, circleRadius, circleColor);
+                Flag.DrawCircle(origin, circleRadius, circleColor);
 
                 if (R.NextDouble() < RAY_ORIGIN_INNER_CIRCLE_CHANCE)
                 {
-                    Color innerColor = ColorManager.GetSecondaryColor(circleColor, FlagColors);
+                    Color innerColor = Flag.GetRandomColor(circleColor);
 
                     float innerMaxSize = circleRadius * 0.95f; 
                     float innerMinSize = circleRadius * 0.5f;
-                    float innerRadius = RandomRange(innerMinSize, innerMaxSize);
+                    float innerRadius = R.Range(innerMinSize, innerMaxSize);
 
-                    DrawCircle(Svg, origin, innerRadius, innerColor);
+                    Flag.DrawCircle(origin, innerRadius, innerColor);
                 }
             }
         }
@@ -171,28 +173,28 @@ namespace FlagGeneration
             switch (rayOrigin)
             {
                 case RayOrigin.TopLeftCorner:
-                    nextPoint = new Vector2(0f, FlagHeight);
-                    lastPoint = new Vector2(FlagWidth, 0);
-                    targetHeight = FlagHeight;
+                    nextPoint = new Vector2(0f, AreaHeight);
+                    lastPoint = new Vector2(AreaWidth, 0);
+                    targetHeight = AreaHeight;
                     break;
 
                 case RayOrigin.BotLeftCorner:
                     nextPoint = new Vector2(0, 0);
-                    lastPoint = new Vector2(FlagWidth, FlagHeight);
+                    lastPoint = new Vector2(AreaWidth, AreaHeight);
                     targetHeight = 0;
                     break;
 
                 case RayOrigin.BotRightCorner:
-                    nextPoint = new Vector2(FlagWidth, 0);
-                    lastPoint = new Vector2(0, FlagHeight);
+                    nextPoint = new Vector2(AreaWidth, 0);
+                    lastPoint = new Vector2(0, AreaHeight);
                     targetHeight = 0;
                     inverted = true;
                     break;
 
                 case RayOrigin.TopRightCorner:
-                    nextPoint = new Vector2(FlagWidth, FlagHeight);
+                    nextPoint = new Vector2(AreaWidth, AreaHeight);
                     lastPoint = new Vector2(0, 0);
-                    targetHeight = FlagHeight;
+                    targetHeight = AreaHeight;
                     inverted = true;
                     break;
             }
@@ -200,11 +202,11 @@ namespace FlagGeneration
             for (int i = 0; i < numRays; i++)
             {
                 float angle = GetAngle(numRays, 90, i + 1, raySpacing);
-                float b = (float)(FlagHeight * Math.Tan(DegToRad(angle)));
-                Vector2 newPoint = new Vector2(inverted ? FlagWidth - b : b, targetHeight);
+                float b = (float)(AreaHeight * Math.Tan(Helper.DegToRad(angle)));
+                Vector2 newPoint = new Vector2(inverted ? AreaWidth - b : b, targetHeight);
                 if (i == numRays - 1) newPoint = lastPoint;
                 List<Vector2> vertices = new List<Vector2>() { originPoint, nextPoint, newPoint };
-                DrawPolygon(Svg, vertices.ToArray(), rayColors[i]);
+                Flag.DrawPolygon(vertices.ToArray(), rayColors[i]);
                 nextPoint = newPoint;
             }
         }
@@ -222,46 +224,46 @@ namespace FlagGeneration
 
                 if(rayOrigin == RayOrigin.BotCenter)
                 {
-                    origin = new Vector2(FlagCenter.X, FlagHeight);
+                    origin = new Vector2(AreaCenter.X, AreaHeight);
                     targetHeight = 0f;
                 }
                 if (rayOrigin == RayOrigin.TopCenter)
                 {
-                    origin = new Vector2(FlagCenter.X, 0);
-                    targetHeight = FlagHeight;
+                    origin = new Vector2(AreaCenter.X, 0);
+                    targetHeight = AreaHeight;
                 }
 
                 for (int i = 0; i < numRays; i++)
                 {
                     float angle = GetAngle(numRays, 180, i + 1, raySpacing);
 
-                    if (i == 0) point2 = new Vector2(0, FlagHeight - targetHeight);
+                    if (i == 0) point2 = new Vector2(0, AreaHeight - targetHeight);
                     else point2 = point3;
 
                     if (angle < 90)
                     {
-                        float b = (float)(Math.Tan(DegToRad(angle)) * FlagCenter.X);
-                        point3 = new Vector2(0, rayOrigin == RayOrigin.BotCenter ? FlagHeight - b : b);
+                        float b = (float)(Math.Tan(Helper.DegToRad(angle)) * AreaCenter.X);
+                        point3 = new Vector2(0, rayOrigin == RayOrigin.BotCenter ? AreaHeight - b : b);
                     }
                     else if (angle > 90)
                     {
-                        float b = (float)(Math.Tan(DegToRad(180 - angle)) * FlagCenter.X);
-                        point3 = new Vector2(FlagWidth, rayOrigin == RayOrigin.BotCenter ? FlagHeight - b : b);
+                        float b = (float)(Math.Tan(Helper.DegToRad(180 - angle)) * AreaCenter.X);
+                        point3 = new Vector2(AreaWidth, rayOrigin == RayOrigin.BotCenter ? AreaHeight - b : b);
                     }
                     else
                     {
-                        float offset = (float)(FlagHeight / Math.Tan(DegToRad(angle)));
+                        float offset = (float)(AreaHeight / Math.Tan(Helper.DegToRad(angle)));
                         point3 = new Vector2(origin.X + offset, targetHeight);
                     }
 
-                    if (i == numRays - 1) point3 = new Vector2(FlagWidth, FlagHeight - targetHeight);
+                    if (i == numRays - 1) point3 = new Vector2(AreaWidth, AreaHeight - targetHeight);
                     List<Vector2> vertices = new List<Vector2>() { origin, point2, point3 };
 
                     // Fix corners with 4 rays
                     if (numRays == 4 && i == 1) vertices.Insert(2, new Vector2(0, targetHeight));
-                    if (numRays == 4 && i == 2) vertices.Insert(2, new Vector2(FlagWidth, targetHeight));
+                    if (numRays == 4 && i == 2) vertices.Insert(2, new Vector2(AreaWidth, targetHeight));
 
-                    DrawPolygon(Svg, vertices.ToArray(), rayColors[i]);
+                    Flag.DrawPolygon(vertices.ToArray(), rayColors[i]);
                 }
             }
             if (rayOrigin == RayOrigin.LeftCenter || rayOrigin == RayOrigin.RightCenter)
@@ -272,12 +274,12 @@ namespace FlagGeneration
 
                 if (rayOrigin == RayOrigin.LeftCenter)
                 {
-                    origin = new Vector2(0, FlagCenter.Y);
-                    targetWidth = FlagWidth;
+                    origin = new Vector2(0, AreaCenter.Y);
+                    targetWidth = AreaWidth;
                 }
                 if (rayOrigin == RayOrigin.RightCenter)
                 {
-                    origin = new Vector2(FlagWidth, FlagCenter.Y);
+                    origin = new Vector2(AreaWidth, AreaCenter.Y);
                     targetWidth = 0;
                 }
 
@@ -285,38 +287,38 @@ namespace FlagGeneration
                 {
                     float angle = GetAngle(numRays, 180, i + 1, raySpacing);
 
-                    if (i == 0) point2 = new Vector2(FlagWidth - targetWidth, 0);
+                    if (i == 0) point2 = new Vector2(AreaWidth - targetWidth, 0);
                     else point2 = point3;
 
                     if (angle < 90)
                     {
-                        float b = (float)(Math.Tan(DegToRad(angle)) * FlagCenter.Y);
-                        point3 = new Vector2(rayOrigin == RayOrigin.RightCenter ? FlagWidth - b : b, 0);
+                        float b = (float)(Math.Tan(Helper.DegToRad(angle)) * AreaCenter.Y);
+                        point3 = new Vector2(rayOrigin == RayOrigin.RightCenter ? AreaWidth - b : b, 0);
                     }
                     else if (angle > 90)
                     {
-                        float b = (float)(Math.Tan(DegToRad(180 - angle)) * FlagCenter.Y);
-                        point3 = new Vector2(rayOrigin == RayOrigin.RightCenter ? FlagWidth - b : b, FlagHeight);
+                        float b = (float)(Math.Tan(Helper.DegToRad(180 - angle)) * AreaCenter.Y);
+                        point3 = new Vector2(rayOrigin == RayOrigin.RightCenter ? AreaWidth - b : b, AreaHeight);
                     }
                     else
                     {
-                        point3 = new Vector2(targetWidth, FlagCenter.Y);
+                        point3 = new Vector2(targetWidth, AreaCenter.Y);
                     }
 
-                    if (i == numRays - 1) point3 = new Vector2(FlagWidth - targetWidth, FlagHeight);
+                    if (i == numRays - 1) point3 = new Vector2(AreaWidth - targetWidth, AreaHeight);
                     List<Vector2> vertices = new List<Vector2>() { origin, point2, point3 };
 
                     // Fix corners with 3 rays
                     if (numRays == 3 && i == 1)
                     {
                         vertices.Insert(2, new Vector2(targetWidth, 0));
-                        vertices.Insert(3, new Vector2(targetWidth, FlagHeight));
+                        vertices.Insert(3, new Vector2(targetWidth, AreaHeight));
                     }
                     // Fix corners with 4/6/8 rays
                     else if((numRays == 4 || numRays == 6 || numRays == 8) && i == numRays / 2 - 1) vertices.Insert(2, new Vector2(targetWidth, 0));
-                    else if((numRays == 4 || numRays == 6 || numRays == 8) && i == numRays / 2) vertices.Insert(2, new Vector2(targetWidth, FlagHeight));
+                    else if((numRays == 4 || numRays == 6 || numRays == 8) && i == numRays / 2) vertices.Insert(2, new Vector2(targetWidth, AreaHeight));
 
-                    DrawPolygon(Svg, vertices.ToArray(), rayColors[i]);
+                    Flag.DrawPolygon(vertices.ToArray(), rayColors[i]);
                 }
             }
         }
@@ -328,7 +330,7 @@ namespace FlagGeneration
             Vector2 originPoint = GetOriginPoint(rayOrigin);
             int offsetAngle = 90 * R.Next(0, 4);
 
-            float radius = FlagWidth * 2;
+            float radius = AreaWidth * 2;
             
             for (int i = 0; i < numRays; i++)
             {
@@ -336,14 +338,14 @@ namespace FlagGeneration
                 float endAngle = offsetAngle + GetAngle(numRays, 360, i + 1, raySpacing);
                 //if (i == 0) startAngle = offsetAngle;
                 //if (i == numRays - 1) endAngle = offsetAngle;
-                float startX = (float)(Math.Sin(DegToRad(startAngle)) * radius);
-                float startY = (float)(Math.Cos(DegToRad(startAngle)) * radius);
-                float endX = (float)(Math.Sin(DegToRad(endAngle)) * radius);
-                float endY = (float)(Math.Cos(DegToRad(endAngle)) * radius);
-                Vector2 point2 = FlagCenter + new Vector2(startX, startY);
-                Vector2 point3 = FlagCenter + new Vector2(endX, endY);
+                float startX = (float)(Math.Sin(Helper.DegToRad(startAngle)) * radius);
+                float startY = (float)(Math.Cos(Helper.DegToRad(startAngle)) * radius);
+                float endX = (float)(Math.Sin(Helper.DegToRad(endAngle)) * radius);
+                float endY = (float)(Math.Cos(Helper.DegToRad(endAngle)) * radius);
+                Vector2 point2 = AreaCenter + new Vector2(startX, startY);
+                Vector2 point3 = AreaCenter + new Vector2(endX, endY);
                 List<Vector2> vertices = new List<Vector2>() { originPoint, point2, point3 };
-                DrawPolygon(Svg, vertices.ToArray(), rayColors[i]);
+                Flag.DrawPolygon(vertices.ToArray(), rayColors[i]);
             }
         }
 
@@ -368,12 +370,12 @@ namespace FlagGeneration
                 ChosenColorScheme = ColorSchemes.GetWeightedRandomElement(R);
             }
 
-            if (ChosenColorScheme == ColorScheme.Unique) return ColorManager.GetRandomColors(numRays);
+            if (ChosenColorScheme == ColorScheme.Unique) return Flag.GetRandomUnusedColors(numRays);
             else if(ChosenColorScheme == ColorScheme.Symmetrical)
             {
                 int numColors = numRays / 2 + 1;
                 List<Color> rayColors = new List<Color>();
-                List<Color> symColors = ColorManager.GetRandomColors(numColors);
+                List<Color> symColors = Flag.GetRandomUnusedColors(numColors);
                 for (int i = 0; i < numRays; i++) rayColors.Add(symColors[Math.Abs(numColors - i - 1)]);
                 return rayColors;
             }
@@ -385,7 +387,7 @@ namespace FlagGeneration
                 if (ChosenColorScheme == ColorScheme.Alternating) numAlternateColors = 2;
                 if (ChosenColorScheme == ColorScheme.Alternating3) numAlternateColors = 3;
                 if (ChosenColorScheme == ColorScheme.Alternating4) numAlternateColors = 4;
-                List<Color> alternateColors = ColorManager.GetRandomColors(numAlternateColors);
+                List<Color> alternateColors = Flag.GetRandomUnusedColors(numAlternateColors);
                 for(int i = 0; i < numRays; i++) rayColors.Add(alternateColors[i % numAlternateColors]);
                 return rayColors;
             }
@@ -397,14 +399,14 @@ namespace FlagGeneration
         private Vector2 GetOriginPoint(RayOrigin rayOrigin)
         {
             if(rayOrigin == RayOrigin.TopLeftCorner) return new Vector2(0f, 0f);
-            if(rayOrigin == RayOrigin.TopCenter) return new Vector2(FlagCenter.X, 0f);
-            if(rayOrigin == RayOrigin.TopRightCorner) return new Vector2(FlagWidth, 0f);
-            if(rayOrigin == RayOrigin.RightCenter) return new Vector2(FlagWidth, FlagCenter.Y);
-            if(rayOrigin == RayOrigin.BotRightCorner) return new Vector2(FlagWidth, FlagHeight);
-            if(rayOrigin == RayOrigin.BotCenter) return new Vector2(FlagCenter.X, FlagHeight);
-            if(rayOrigin == RayOrigin.BotLeftCorner) return new Vector2(0f, FlagHeight);
-            if(rayOrigin == RayOrigin.LeftCenter) return new Vector2(0f, FlagCenter.Y);
-            if (rayOrigin == RayOrigin.Center) return FlagCenter;
+            if(rayOrigin == RayOrigin.TopCenter) return new Vector2(AreaCenter.X, 0f);
+            if(rayOrigin == RayOrigin.TopRightCorner) return new Vector2(AreaWidth, 0f);
+            if(rayOrigin == RayOrigin.RightCenter) return new Vector2(AreaWidth, AreaCenter.Y);
+            if(rayOrigin == RayOrigin.BotRightCorner) return new Vector2(AreaWidth, AreaHeight);
+            if(rayOrigin == RayOrigin.BotCenter) return new Vector2(AreaCenter.X, AreaHeight);
+            if(rayOrigin == RayOrigin.BotLeftCorner) return new Vector2(0f, AreaHeight);
+            if(rayOrigin == RayOrigin.LeftCenter) return new Vector2(0f, AreaCenter.Y);
+            if (rayOrigin == RayOrigin.Center) return AreaCenter;
             throw new Exception("RayOrigin not handled.");
         }
 

@@ -12,9 +12,9 @@ namespace FlagGeneration
 {
     class Symbol_Default_Star : Symbol
     {
-        public Symbol_Default_Star(FlagMainPattern flag, Random R) : base(flag, R) { }
+        public Symbol_Default_Star(Flag flag) : base(flag) { }
 
-        public override void Draw(SvgDocument Svg, Vector2 center, float size, float angle, Color primaryColor, Color secondaryColor)
+        public override void Draw(Vector2 center, float size, float angle, Color primaryColor, Color secondaryColor)
         {
             int numCorners = 5;
             float startAngle = angle + 180;
@@ -36,7 +36,7 @@ namespace FlagGeneration
                 vertices[i] = new Vector2(x, y);
             }
 
-            Flag.DrawPolygon(Svg, vertices, primaryColor);
+            Flag.DrawPolygon(vertices, primaryColor);
 
             if(HasFrame)
             {
@@ -52,7 +52,7 @@ namespace FlagGeneration
                     float y = center.Y + (float)(radius * Math.Cos(DegreeToRadian(curAngle)));
                     framedVertices[i] = new Vector2(x, y);
                 }
-                Flag.DrawPolygon(Svg, framedVertices, secondaryColor);
+                Flag.DrawPolygon(framedVertices, secondaryColor);
             }
         }
     }

@@ -1,7 +1,10 @@
 ﻿using Svg;
+using Svg.Pathing;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
+using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -10,17 +13,457 @@ namespace FlagGeneration
     /// <summary>
     /// Object representing the flag during the generation process.
     /// <br/>Keeps track of useful information such as used colors.
-    /// <br/>Provides useful functions to draw various elements on the flag.
+    /// <br/>Provides useful functions to draw various elements on the flag and getting new colors.
     /// </summary>
-    public abstract class Flag
+    public class Flag
     {
-        protected SvgDocument Svg;
-        protected Random R;
+        // Main elements
+        private int Seed;
+        private SvgDocument Svg;
+        public Random R { get; private set; }
+        private ColorManager ColorManager;
 
-        public Flag(SvgDocument svg, Random r)
+        // Dimensions
+        public int Width { get; private set; }
+        public int Height { get; private set; }
+        public Vector2 Center { get; private set; }
+
+        // Colors
+        private List<Color> Colors = new List<Color>();
+
+        // Content
+        public FlagMainPattern MainPattern { get; private set; }
+
+        // Coat of Arms
+        public bool IsCoatOfArmsApplied { get; private set; }
+        public List<Color> CoatOfArmsForbiddenColors;  // Colors that cannot be used as the primary (outermost) color of the coat of arms
+        public Vector2  CoatOfArmsPosition;     // Absolute position
+        public float    CoatOfArmsSize;         // Absolute size
+
+        // Probability tables
+        private Dictionary<MainPatternId, int> MainPatterns = new Dictionary<MainPatternId, int>() // New patterns also need to be handled in GetMainPatternFromId()
         {
+            { MainPatternId.Stripes, 100 },
+            { MainPatternId.CoaOnly, 55 },
+            { MainPatternId.Diagonal, 15 },
+            { MainPatternId.Cross, 70 },
+            { MainPatternId.ScatteredStripesAndSymbols, 35 },
+            { MainPatternId.Checkers, 40 },
+            { MainPatternId.Rays, 35 }
+        };
+
+        protected Dictionary<CoatOfArms, int> CoatOfArms = new Dictionary<CoatOfArms, int>()
+        {
+            { new Coa_Prefab(), 100 },
+            { new Coa_SingleSymbol(), 100 },
+            { new Coa_Framed(), 50 },
+            { new Coa_SymbolCircle(), 60 },
+            { new Coa_GeneratedSymbol(), 30 }
+        };
+        protected Dictionary<SymbolId, int> Symbols = new Dictionary<SymbolId, int>() // New symbols also have to be handled in GetSymbolFromId()
+        {
+            { SymbolId.DefaultStar, 80 },
+            { SymbolId.Circle, 30 },
+            { SymbolId.SpecialStar, 60 },
+            { SymbolId.Cross, 20 }
+        };
+
+        protected Dictionary<LineModifierType, int> LineModifiers = new Dictionary<LineModifierType, int>()
+        {
+            { LineModifierType.Rectangles, 100 },
+            { LineModifierType.Spikes, 60 },
+            { LineModifierType.Hook, 80 },
+        };
+
+        /// <summary>
+        /// Creates a new flag with the given seed and draws it on the given SvgDocument.
+        /// </summary>
+        public Flag(int seed, int width, int height, SvgDocument svg)
+        {
+            Seed = seed;
             Svg = svg;
-            R = r;
+            R = new Random(Seed);
+            ColorManager = new ColorManager(R);
+
+            Width = width;
+            Height = height;
+            Center = new Vector2(Width / 2f, Height / 2f);
+
+            Colors = new List<Color>();
+
+            MainPatternId mainPatternId = MainPatterns.GetWeightedRandomElement(R);
+            MainPattern = GetMainPatternFromId(mainPatternId);
+            MainPattern.ApplyToWholeFlag();
         }
+
+        #region MainPattern Handling
+
+        private FlagMainPattern GetMainPatternFromId(MainPatternId id)
+        {
+            switch (id)
+            {
+                case MainPatternId.Checkers:
+                    return new Pattern_Checkers(this);
+                case MainPatternId.CoaOnly:
+                    return new Pattern_CoaOnly(this);
+                case MainPatternId.Cross:
+                    return new Pattern_Cross(this);
+                case MainPatternId.Diagonal:
+                    return new Pattern_Diagonal(this);
+                case MainPatternId.Rays:
+                    return new Pattern_Rays(this);
+                case MainPatternId.ScatteredStripesAndSymbols:
+                    return new Pattern_ScatteredStripesAndSymbols(this);
+                case MainPatternId.Stripes:
+                    return new Pattern_Stripes(this);
+                default:
+                    throw new Exception("Unknown MainPatternId: " + id.ToString());
+            }
+        }
+
+        #endregion
+
+        #region Draw
+
+        /// <summary>
+        /// Draws a rectangle on the flag and returns it as an object that provides some additional functionality.
+        /// </summary>
+        public Rectangle DrawRectangle(float startX, float startY, float width, float height, Color c)
+        {
+            AddFlagColor(c);
+            SvgRectangle svgRectangle = new SvgRectangle()
+            {
+                X = startX,
+                Y = startY,
+                Width = width,
+                Height = height,
+                Fill = new SvgColourServer(c)
+            };
+            Svg.Children.Add(svgRectangle);
+            return new Rectangle(this, startX, startY, width, height, c);
+        }
+
+        public void DrawPolygon(Vector2[] vertices, Color c)
+        {
+            AddFlagColor(c);
+            SvgPointCollection points = new SvgPointCollection();
+            foreach (Vector2 p in vertices)
+            {
+                points.Add(new SvgUnit(p.X));
+                points.Add(new SvgUnit(p.Y));
+            }
+
+            SvgPolygon SvgPolygon = new SvgPolygon()
+            {
+                Points = points,
+                Fill = new SvgColourServer(c),
+                StrokeWidth = 0
+            };
+            Svg.Children.Add(SvgPolygon);
+        }
+
+        public void DrawCircle(Vector2 center, float radius, Color c)
+        {
+            AddFlagColor(c);
+            SvgCircle SvgCircle = new SvgCircle()
+            {
+                CenterX = center.X,
+                CenterY = center.Y,
+                Radius = radius,
+                Fill = new SvgColourServer(c)
+            };
+            Svg.Children.Add(SvgCircle);
+        }
+
+        public void DrawMoon(Vector2 position, float outerRadius, float innerRadius, float innerOffset, float angle, Color c)
+        {
+            AddFlagColor(c);
+
+            // Calculate all relevant points
+            Vector2 outerCenter = position;
+            Vector2 innerCenter = Geometry.GetPointOnCircle(outerCenter, innerOffset, angle);
+            List<Vector2> moonEnds = Geometry.FindCircleCircleIntersections(outerCenter, outerRadius, innerCenter, innerRadius);
+            if (moonEnds.Count != 2) throw new Exception("No moon end points found with values:\nPosition: " + position + "\nOuterRadius: " + outerRadius + "\nInnerOffset: " + innerOffset + "\nInnerCenter: " + innerCenter + "\nInnerRadius: " + innerRadius);
+
+            // Draw shape
+            SvgPath svgPath = new SvgPath()
+            {
+                Fill = new SvgColourServer(c),
+                StrokeWidth = 0,
+            };
+            svgPath.PathData = new SvgPathSegmentList();
+
+            PointF startPoint = new PointF(moonEnds[0].X, moonEnds[0].Y);
+            PointF endPoint = new PointF(moonEnds[1].X, moonEnds[1].Y);
+            SvgMoveToSegment svgStartMove = new SvgMoveToSegment(startPoint);
+            svgPath.PathData.Add(svgStartMove);
+
+            SvgArcSegment outerArc = new SvgArcSegment(startPoint, outerRadius, outerRadius, 0, SvgArcSize.Large, SvgArcSweep.Negative, endPoint);
+            svgPath.PathData.Add(outerArc);
+
+            SvgArcSegment innerArc = new SvgArcSegment(endPoint, innerRadius, innerRadius, 0, SvgArcSize.Small, SvgArcSweep.Positive, startPoint);
+            svgPath.PathData.Add(innerArc);
+
+            Svg.Children.Add(svgPath);
+        }
+
+        public void DrawStar(Vector2 position, int numCorners, float angle, float outerRadius, float innerRadius, Color c)
+        {
+            float startAngle = angle + 180;
+
+            int numVertices = numCorners * 2;
+            Vector2[] vertices = new Vector2[numVertices];
+
+            // Create vertices
+            float angleStep = 360f / numVertices;
+            for (int i = 0; i < numVertices; i++)
+            {
+                float curAngle = startAngle + (i * angleStep);
+                bool outerCorner = i % 2 == 0;
+                float radius = outerCorner ? outerRadius : innerRadius;
+                float x = position.X + (float)(radius * Math.Sin(Geometry.DegreeToRadian(curAngle)));
+                float y = position.Y + (float)(radius * Math.Cos(Geometry.DegreeToRadian(curAngle)));
+                vertices[i] = new Vector2(x, y);
+            }
+
+            DrawPolygon(vertices, c);
+        }
+
+        public void DrawDefaultStar(Vector2 position, float radius, float angle, Color c)
+        {
+            DrawStar(position, 5, angle, radius, radius * 0.4f, c);
+        }
+
+        public void DrawSvgPrefab(SvgDocument prefab)
+        {
+            Svg.Children.Add(prefab);
+        }
+
+        #endregion
+
+        #region Color
+
+        /// <summary>
+        /// Returns a new color to be used for a flag element.
+        /// <br/>Will never return a color in the forbiddenColors list.
+        /// <br/>Prefers returning a color that already exists in the flag, but has a chance of returning a completely new color.
+        /// <br/>The chance of reusing an existing color increases with the number of colors already in the flag.
+        /// </summary>
+        public Color GetRandomColor(List<Color> forbiddenColors = null)
+        {
+            if(forbiddenColors == null) forbiddenColors = new List<Color>();
+
+            // Return any non-forbidden color if flag doesn't yet contain any color 
+            if (Colors.Count == 0)
+            {
+                return ColorManager.GetRandomColor(forbiddenColors);
+            }
+
+            // Return any non-forbidden color if all used flag colors are forbidden
+            if (Colors.All(c => forbiddenColors.Contains(c)))
+            {
+                return ColorManager.GetRandomColor(forbiddenColors);
+            }
+
+            // Calculate chance that a completely new color is chosen
+            float newColorChance;
+            if (Colors.Count == 1) newColorChance = 1f;
+            else if (Colors.Count == 2) newColorChance = 0.6f;
+            else if (Colors.Count == 3) newColorChance = 0.35f;
+            else if (Colors.Count == 4) newColorChance = 0.2f;
+            else if (Colors.Count == 5) newColorChance = 0.1f;
+            else if (Colors.Count == 6) newColorChance = 0.02f;
+            else newColorChance = 0f;
+                
+            bool returnNewColor = R.Check(newColorChance);
+
+            // Return any non-forbidden, not yet used color
+            if (returnNewColor)
+            {
+                List<Color> forbiddenWithFlagColors = new List<Color>(forbiddenColors);
+                forbiddenWithFlagColors.AddRange(Colors);
+                return ColorManager.GetRandomColor(forbiddenWithFlagColors);
+            }
+
+            // Return an existing, non-forbidden color
+            else
+            {
+                List<Color> candidates = new List<Color>();
+                foreach (Color c in Colors.Where(c => !forbiddenColors.Contains(c))) candidates.Add(c);
+                return ColorManager.GetRandomColorFromCandidates(candidates);
+            }
+        }
+
+        /// <summary>
+        /// Returns a new color to be used for a flag element.
+        /// <br/>Will never return a color in the forbiddenColors list.
+        /// <br/>Prefers returning a color that already exists in the flag, but has a chance of returning a completely new color.
+        /// <br/>The chance of reusing an existing color increases with the number of colors already in the flag.
+        /// </summary>
+        public Color GetRandomColor(params Color[] forbiddenColors)
+        {
+            return GetRandomColor(forbiddenColors.ToList());
+        }
+
+        public Color GetRandomUsedColor()
+        {
+            return Colors[R.Next(0, Colors.Count)];
+        }
+
+        public Color GetRandomUnusedColor()
+        {
+            return GetRandomColor(Colors);
+        }
+
+        /// <summary>
+        /// Returns a list of x unused colors without duplicates.
+        /// </summary>
+        public List<Color> GetRandomUnusedColors(int amount)
+        {
+            List<Color> colors = new List<Color>(Colors);
+            for (int i = 0; i < amount; i++) colors.Add(ColorManager.GetRandomColor(colors));
+            return colors;
+        }
+
+        /// <summary>
+        /// Registers a color as being used in this flag.
+        /// </summary>
+        private void AddFlagColor(Color c)
+        {
+            if (!Colors.Contains(c)) Colors.Add(c);
+        }
+
+        public List<Color> GetAllUsedColors()
+        {
+            return new List<Color>(Colors);
+        }
+
+        #endregion
+
+        #region Symbols
+
+        public Symbol GetRandomSymbol()
+        {
+            SymbolId chosenSymbolId = Symbols.GetWeightedRandomElement(R);
+            return GetSymbolFromId(chosenSymbolId);
+        }
+        private Symbol GetSymbolFromId(SymbolId id)
+        {
+            switch (id)
+            {
+                case SymbolId.DefaultStar:
+                    return new Symbol_Default_Star(this);
+                case SymbolId.Circle:
+                    return new Symbol_Circle(this);
+                case SymbolId.SpecialStar:
+                    return new Symbol_Special_Star(this);
+                case SymbolId.Cross:
+                    return new Symbol_Cross(this);
+                default:
+                    throw new Exception("No symbol found for id " + id);
+            }
+        }
+
+        #endregion
+
+        #region Coat of Arms
+
+        public CoatOfArms GetRandomCoa()
+        {
+            return CoatOfArms.GetWeightedRandomElement(R);
+        }
+
+        /// <summary>
+        /// Draws a random coat of arms according to the values in CoatOfArmsPosition, CoatOfArmsSize and CoatOfArmsPrimaryColor.
+        /// </summary>
+        public void ApplyCoatOfArms()
+        {
+            if(IsCoatOfArmsApplied) throw new Exception("Coat of Arms already applied to this flag.");
+            CoatOfArms coa = GetRandomCoa();
+            coa.Draw(this, CoatOfArmsPosition, CoatOfArmsSize, CoatOfArmsForbiddenColors);
+            IsCoatOfArmsApplied = true;
+        }
+
+        #endregion
+
+        #region Lines
+
+        public LineModifierType GetRandomLineModifier()
+        {
+            return LineModifiers.GetWeightedRandomElement(R);
+        }
+
+        /// <summary>
+        /// Modifies a line from startPoint to endPoint with a given thickness with a certain pattern that extends the thickness of the line by modifierWidth
+        /// </summary>
+        public void EnhanceLine(Vector2 startPoint, Vector2 endPoint, float lineThickness, LineModifierType modifierType, int numRepeats, float modifierWidth, Color lineColor)
+        {
+            Vector2 line = endPoint - startPoint;
+            float lineLength = line.Length();
+            float step = lineLength / (numRepeats * 2 + 1);
+            for (int i = 0; i < numRepeats; i++)
+            {
+                Vector2 patternStartMidPoint = startPoint + line / lineLength * ((2 * i + 1) * step);
+                Vector2 patternEndMidPoint = startPoint + line / lineLength * ((2 * i + 2) * step);
+                Vector2 patternMidPoint = (patternStartMidPoint + patternEndMidPoint) / 2;
+                if (modifierType == LineModifierType.Rectangles)
+                {
+                    Vector2[] vertices =
+                    {
+                        patternStartMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
+                        patternEndMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
+                        patternEndMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
+                        patternStartMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
+                    };
+                    DrawPolygon(vertices, lineColor);
+                }
+                else if (modifierType == LineModifierType.Spikes)
+                {
+                    Vector2[] vertices =
+                    {
+                        patternStartMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
+                        patternMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth * 1.5f),
+                        patternEndMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
+                        patternEndMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
+                        patternMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth * 1.5f),
+                        patternStartMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
+                    };
+                    DrawPolygon(vertices, lineColor);
+                }
+                else if (modifierType == LineModifierType.Hook)
+                {
+                    float offset = 30;
+                    Vector2 hookMidStart = patternStartMidPoint - Vector2.Normalize(line) * offset;
+                    Vector2 hookMidEnd = patternEndMidPoint - Vector2.Normalize(line) * offset;
+                    Vector2[] vertices =
+                    {
+                        patternStartMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
+                        hookMidStart + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
+                        hookMidEnd + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
+                        patternEndMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
+                        patternEndMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
+                        hookMidEnd - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
+                        hookMidStart - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
+                        patternStartMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
+                    };
+                    DrawPolygon(vertices, lineColor);
+                }
+            }
+        }
+
+        #endregion
+
+        #region Helper Functions
+
+        public float ClosestDistanceToFlagEdge(Vector2 p)
+        {
+            float min = p.X;
+            if (Width - p.X < min) min = Width - p.X;
+            if (p.Y < min) min = p.Y;
+            if (Height - p.Y < min) min = Height - p.Y;
+            return min;
+        }
+
+        #endregion
     }
 }
