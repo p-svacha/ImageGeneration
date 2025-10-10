@@ -16,7 +16,7 @@ namespace FlagGeneration
 
         private Dictionary<MainPatternId, int> MainPatterns = new Dictionary<MainPatternId, int>() // New patterns also need to be handled in GetMainPatternFromId()
         {
-            { MainPatternId.Stripes, 100 },
+            { MainPatternId.Stripes, 100000 },
             { MainPatternId.CoaOnly, 55 },
             { MainPatternId.Diagonal, 15 },
             { MainPatternId.Cross, 70 },

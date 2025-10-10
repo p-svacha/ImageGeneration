@@ -17,12 +17,13 @@ namespace FlagGeneration
             {2, 50 },
             {3, 50 },
             {4, 15 },
-            {5, 25 },
+            {5, 28 },
             {6, 5 },
             {7, 10 },
             {9, 8 },
             {11, 5},
-            {13, 8}
+            {13, 8},
+            {15, 3},
         };
 
         public enum StripeDirectionType
@@ -45,23 +46,44 @@ namespace FlagGeneration
         }
         private Dictionary<OverlayType, int> OverlaysProbabilities = new Dictionary<OverlayType, int>()
         {
-            {OverlayType.None, 100 },
+            {OverlayType.None, 105 },
             {OverlayType.TopLeftRect, 50 },
             {OverlayType.LeftTriangle, 50 },
             {OverlayType.Antigua, 5 }
         };
 
+        private enum MainStripeContent
+        {
+            None,
+            SymbolLine,
+            CoatOfArms,
+        }
+        private Dictionary<MainStripeContent, int> MainStripeContentProbabilities = new Dictionary<MainStripeContent, int>()
+        {
+            { MainStripeContent.None, 100 }, // Main stripe is empty
+            { MainStripeContent.SymbolLine, 100 }, // Main stripe has a line of identical symbols
+            { MainStripeContent.CoatOfArms, 100 }, // Main stripe has a coat of arms
+        };
+
         private const float ALTERNATING_COLORS_CHANCE = 0.6f; // Chance that two colors alternate
         private const float UNEVEN_SYMMETRY_CHANCE = 0.8f; // Chance that colors are symmetrical when there is an uneven amount of stripes
 
-        private const float WIDE_MID_STRIPE_CHANCE = 0.3f;
+        private const float WIDE_MID_STRIPE_CHANCE = 0.35f;
         private const float MIN_MID_STRIPE_SIZE = 0.2f;
         private const float MAX_MID_STRIPE_SIZE = 0.8f;
+        private const float RANDOM_OTHER_STRIPES_SIZE_CHANCE_5 = 0.5f; // Chance that the other stripes get randomized sizes a bit when there is a wide mid stripe with 5 stripes
+        private const float RANDOM_OTHER_STRIPES_SIZE_CHANCE_MANY = 0.15f; // Chance that the other stripes get randomized sizes a bit when there is a wide mid stripe with >5 stripes
+        private const float MIN_STRIPE_SIZE = 0.02f; // Minimum relative size of a stripe (0-1)
 
         // Overlays
-        private const float MID_STRIPE_SYMBOLS_CHANCE = 0.5f; // Chance that instead of a coat of arms, the mid stripe has multiple instances of symbols
         private const int MID_STRIPE_SYMBOLS_MIN_AMOUNT = 2;
         private const int MID_STRIPE_SYMBOLS_MAX_AMOUNT = 5;
+        private const float MAIN_STRIPE_COA_OFFSET_CHANCE = 0.25f; // % chance that the coat of arms on the main stripe is not in the center
+        private const float MAIN_STRIPE_COA_OFFSET_MIN = FlagWidth / 12f; // absolute minimum offset the coat of arms can have when offset is applied
+        private const float MAIN_STRIPE_COA_OFFSET_MIN_EDGE_MARGIN = FlagWidth / 48f; // absolute minimum margin to the flag edge the coat of arms must have when offset is applied
+        private const float MAIN_STRIPE_COA_OFFSET_LEFT_CHANCE = 0.75f; // % chance that an offset applied to the coat of arms on horizontal stripes is to the left
+        private const float MAIN_STRIPE_COA_OFFSET_UP_CHANCE = 0.75f; // % chance that an offset applied to the coat of arms on vertical stripes is to the top
+        private const float MAIN_STRIPE_COA_BIG_CHANCE = 0.4f; // % chance that the coat of arms covers adjacent stripes of main stripe as well
 
         private const float TOP_LEFT_RECT_CONTENT_CHANCE = 0.7f; // % Chance that top left rect overlay is filled with some content
         private const float TOP_LEFT_RECT_HAS_STRIPE_COLOR_CHANCE = 0.3f; // % that top left rect overlay has the same color as a stripe (only applicable on alternating colors with many stripes)
@@ -71,12 +93,14 @@ namespace FlagGeneration
         private const float LEFT_TRIANGLE_FULL_WIDTH_CHANCE = 0.15f;
         private const float LEFT_INNER_TRIANGLE_CHANCE = 0.14f; // Chance that an inner triangle appears (like East Timor)
         private const float LEFT_INNER_TRIANGLE_UNIQUE_COLOR_CHANCE = 0.7f; // Chance that an inner triangle has a unique color
+        private const float LEFT_TRIANGLE_COA_CHANCE = 0.5f;
 
-        private const float BIG_COA_CHANCE = 0.5f;
-        private const float COA_CHANCE = 0.5f;
+        private const float ANTIGUA_COA_CHANCE = 0.5f;
 
         // Active values
         public int NumStripes;
+        public float[] StripeSizes; // Relative size of each stripe (0-1)
+        public Color[] StripeColors;
         public bool EvenStripes;
         public bool HasWideMidStripe;
         public StripeDirectionType StripeDirection;
@@ -85,7 +109,7 @@ namespace FlagGeneration
         {
             NumStripes = NumStripesProbabilities.GetWeightedRandomElement(R);
 
-            Color[] stripeColors = new Color[NumStripes];
+            StripeColors = new Color[NumStripes];
 
             StripeDirection = StripeDirectionProbabilities.GetWeightedRandomElement(R);
             EvenStripes = NumStripes % 2 == 0;
@@ -97,26 +121,26 @@ namespace FlagGeneration
                 Color c1 = ColorManager.GetRandomColor();
                 Color c2 = ColorManager.GetRandomColor(new List<Color>() { c1 });
                 for (int i = 0; i < NumStripes; i++)
-                    stripeColors[i] = i % 2 == 0 ? c1 : c2;
+                    StripeColors[i] = i % 2 == 0 ? c1 : c2;
 
             }
             else if (!EvenStripes && (R.NextDouble() < UNEVEN_SYMMETRY_CHANCE || NumStripes >= 7)) // Symmetrical colored stripes
             {
                 for (int i = 0; i < NumStripes; i++)
                 {
-                    if (i < (NumStripes + 1) / 2) stripeColors[i] = ColorManager.GetRandomColor(stripeColors.Where(x => x != null).ToList());
-                    else stripeColors[i] = stripeColors[NumStripes - 1 - i];
+                    if (i < (NumStripes + 1) / 2) StripeColors[i] = ColorManager.GetRandomColor(StripeColors.Where(x => x != null).ToList());
+                    else StripeColors[i] = StripeColors[NumStripes - 1 - i];
                 }
             }
             else // All stripes different color
             {
                 for (int i = 0; i < NumStripes; i++)
                 {
-                    stripeColors[i] = ColorManager.GetRandomColor(stripeColors.Where(x => x != null).ToList());
+                    StripeColors[i] = ColorManager.GetRandomColor(StripeColors.Where(x => x != null).ToList());
                 }
             }
 
-            float[] stripeSizes = new float[NumStripes]; // Stripe size (0-1)
+            StripeSizes = new float[NumStripes]; // Stripe size (0-1)
 
             // Check if a wide mid stripe should be applied
             if (!EvenStripes && R.NextDouble() < WIDE_MID_STRIPE_CHANCE)
@@ -126,33 +150,47 @@ namespace FlagGeneration
                 float otherStripesSize = (1f - midStripeSize) / (NumStripes - 1);
                 for (int i = 0; i < NumStripes; i++)
                 {
-                    if (i == NumStripes / 2) stripeSizes[i] = midStripeSize;
-                    else stripeSizes[i] = otherStripesSize;
+                    if (i == NumStripes / 2) StripeSizes[i] = midStripeSize;
+                    else StripeSizes[i] = otherStripesSize;
                 }
+
+                // Chance to randomize other stripe sizes a bit
+                bool randomizeOtherStripes = R.NextDouble() < (NumStripes == 5 ? RANDOM_OTHER_STRIPES_SIZE_CHANCE_5 : RANDOM_OTHER_STRIPES_SIZE_CHANCE_MANY);
+                if (randomizeOtherStripes)
+                {
+                    float sumStripeSizePerSide = (1f - midStripeSize) / 2f; // Sum of all stripes on each side of the mid stripe
+                    int numStripesPerSide = (NumStripes - 1) / 2; // Amount of stripes on each side of the mid stripe
+                    float[] randomizedSizes = GenerateRandomStripeSizes(sumStripeSizePerSide, numStripesPerSide, MIN_STRIPE_SIZE);
+                    for (int i = 0; i < numStripesPerSide; i++)
+                    {
+                        StripeSizes[i] = randomizedSizes[i];
+                        StripeSizes[NumStripes - 1 - i] = randomizedSizes[i];
+                    }
+                }
+
             }
             else
             {
-                for (int i = 0; i < NumStripes; i++)
-                    stripeSizes[i] = 1f / NumStripes;
+                for (int i = 0; i < NumStripes; i++) StripeSizes[i] = 1f / NumStripes;
             }
 
             // Draw stripes
             float curRel = 0;
             for(int i = 0; i < NumStripes; i++)
             {
-                float stripeSize = stripeSizes[i];
+                float stripeSize = StripeSizes[i];
                 
                 DrawRectangle(
                     StripeDirection == StripeDirectionType.Horizontal ? 0 : curRel * FlagWidth,
                     StripeDirection == StripeDirectionType.Horizontal ? curRel * FlagHeight : 0,
                     StripeDirection == StripeDirectionType.Horizontal ? FlagWidth : FlagWidth * stripeSize,
                     StripeDirection == StripeDirectionType.Horizontal ? FlagHeight * stripeSize : FlagHeight,
-                    stripeColors[i]);
+                    StripeColors[i]);
                 curRel += stripeSize;
             }
 
             // Overlay
-            DrawOverlay(stripeColors, stripeSizes);
+            DrawOverlay(StripeColors, StripeSizes);
         }
 
         #region Overlay
@@ -183,59 +221,105 @@ namespace FlagGeneration
         }
 
         /// <summary>
-        /// Draws no overlay but can apply symbols and coat of arms onto the stripes
+        /// Draws no overlay but can apply content to the main stripe.
         /// </summary>
         private void DrawNoOverlay(Color[] stripeColors, float[] stripeSizes)
         {
-            if (!EvenStripes && R.NextDouble() < MID_STRIPE_SYMBOLS_CHANCE)
+            // todo: north korea offset
+
+            MainStripeContent mainStripeContent = MainStripeContentProbabilities.GetWeightedRandomElement(R);
+
+            switch(mainStripeContent)
             {
-                int numSymbols = RandomRange(MID_STRIPE_SYMBOLS_MIN_AMOUNT, MID_STRIPE_SYMBOLS_MAX_AMOUNT);
+                case MainStripeContent.SymbolLine:
+                    DrawSymbolLineOnMainStripe();
+                    break;
 
-                List<Color> candidateColors = new List<Color>();
-                foreach (Color c in stripeColors) if (!candidateColors.Contains(c)) candidateColors.Add(c);
-                candidateColors.Add(ColorManager.GetRandomColor(new List<Color>() { stripeColors[NumStripes / 2] }));
-                if (candidateColors.Contains(stripeColors[NumStripes / 2])) candidateColors.Remove(stripeColors[NumStripes / 2]);
-                Color symbolColor = candidateColors[R.Next(0, candidateColors.Count)];
-                Color symbolSecondaryColor = ColorManager.GetSecondaryColor(symbolColor, FlagColors);
+                case MainStripeContent.CoatOfArms:
+                    DrawCoatOfArmsOnMainStripe();
+                    break;
+            }
+        }
 
-                float midStripeWidth = stripeSizes[(NumStripes / 2)];
-                float minSymbolRelSize = Math.Min(midStripeWidth, 0.1f);
-                float maxSymbolRelSize = Math.Min(midStripeWidth, 1f / (numSymbols + 1));
-                float symbolRelSize = RandomRange(minSymbolRelSize, maxSymbolRelSize);
+        private void DrawSymbolLineOnMainStripe()
+        {
+            int numSymbols = RandomRange(MID_STRIPE_SYMBOLS_MIN_AMOUNT, MID_STRIPE_SYMBOLS_MAX_AMOUNT);
 
-                Symbol symbol = GetRandomSymbol();
-                float relStepSize = 1f / (numSymbols + 1);
-                for (int i = 0; i < numSymbols; i++)
-                {
-                    Vector2 position = new Vector2(StripeDirection == StripeDirectionType.Horizontal ? (i + 1) * relStepSize * FlagWidth : FlagCenter.X, StripeDirection == StripeDirectionType.Horizontal ? FlagCenter.Y : (i + 1) * relStepSize * FlagHeight);
-                    symbol.Draw(Svg, position, StripeDirection == StripeDirectionType.Horizontal ? symbolRelSize * FlagHeight : symbolRelSize * FlagHeight, 0, symbolColor, symbolSecondaryColor);
-                }
+            List<Color> candidateColors = new List<Color>();
+            foreach (Color c in StripeColors) if (!candidateColors.Contains(c)) candidateColors.Add(c);
+            candidateColors.Add(ColorManager.GetRandomColor(new List<Color>() { StripeColors[NumStripes / 2] }));
+            if (candidateColors.Contains(StripeColors[NumStripes / 2])) candidateColors.Remove(StripeColors[NumStripes / 2]);
+            Color symbolColor = candidateColors[R.Next(0, candidateColors.Count)];
+            Color symbolSecondaryColor = ColorManager.GetSecondaryColor(symbolColor, FlagColors);
 
+            float midStripeWidth = StripeSizes[(NumStripes / 2)];
+            float minSymbolRelSize = Math.Min(midStripeWidth, 0.1f);
+            float maxSymbolRelSize = Math.Min(midStripeWidth, 1f / (numSymbols + 1));
+            float symbolRelSize = RandomRange(minSymbolRelSize, maxSymbolRelSize);
+
+            Symbol symbol = GetRandomSymbol();
+            float relStepSize = 1f / (numSymbols + 1);
+            for (int i = 0; i < numSymbols; i++)
+            {
+                Vector2 position = new Vector2(StripeDirection == StripeDirectionType.Horizontal ? (i + 1) * relStepSize * FlagWidth : FlagCenter.X, StripeDirection == StripeDirectionType.Horizontal ? FlagCenter.Y : (i + 1) * relStepSize * FlagHeight);
+                symbol.Draw(Svg, position, StripeDirection == StripeDirectionType.Horizontal ? symbolRelSize * FlagHeight : symbolRelSize * FlagHeight, 0, symbolColor, symbolSecondaryColor);
+            }
+        }
+
+        private void DrawCoatOfArmsOnMainStripe()
+        {
+            // todo: allow all colors on big coa with alternating colors
+            // todo: change coa color so it (1. is not a forbidden color, 2. prefers an existing flag color, 3. can also be a new color).
+
+            // Initial forbidden colors
+            List<Color> forbiddenCoaColors = EvenStripes ? new List<Color>() { StripeColors[NumStripes / 2 - 1], StripeColors[NumStripes / 2] } : new List<Color>() { StripeColors[NumStripes / 2] };
+
+            // Size
+            float coaSizeRel = EvenStripes ? StripeSizes[0] * 2 : StripeSizes[NumStripes / 2];
+            if (!EvenStripes && R.NextDouble() < MAIN_STRIPE_COA_BIG_CHANCE) // Chance for covering 3 stripes
+            {
+                coaSizeRel = StripeSizes[(NumStripes / 2) - 1] + StripeSizes[(NumStripes / 2)] + StripeSizes[(NumStripes / 2) + 1];
+                forbiddenCoaColors.Add(StripeColors[(NumStripes / 2) - 1]);
+                forbiddenCoaColors.Add(StripeColors[(NumStripes / 2) + 1]);
             }
 
-            else if (R.NextDouble() < COA_CHANCE) // Coat of arms
+            CoatOfArmsSize = StripeDirection == StripeDirectionType.Horizontal ? coaSizeRel * FlagHeight : coaSizeRel * FlagWidth;
+            CoatOfArmsSize = Math.Min(FlagHeight, CoatOfArmsSize);
+            CoatOfArmsSize *= 0.9f;
+
+            // Position
+            CoatOfArmsPosition = FlagCenter;
+            bool applyOffset = R.NextDouble() < MAIN_STRIPE_COA_OFFSET_CHANCE;
+            if (applyOffset && StripeDirection == StripeDirectionType.Horizontal) // Offset on horizontal stripes
             {
-                CoatOfArmsPosition = FlagCenter;
-                float coaSizeRel = EvenStripes ? stripeSizes[0] * 2 : stripeSizes[NumStripes / 2];
-                CoatOfArmsSize = StripeDirection == StripeDirectionType.Horizontal ? coaSizeRel * FlagHeight : coaSizeRel * FlagWidth;
-                CoatOfArmsSize = Math.Min(FlagHeight, CoatOfArmsSize);
-                CoatOfArmsSize *= 0.9f;
+                float minOffset = MAIN_STRIPE_COA_OFFSET_MIN;
+                float maxOffset = (FlagWidth / 2) - (CoatOfArmsSize / 2) - MAIN_STRIPE_COA_OFFSET_MIN_EDGE_MARGIN;
+                float offset = RandomRange(minOffset, maxOffset);
+                if (minOffset > maxOffset) offset = maxOffset;
 
-                List<Color> forbiddenCoaColors = EvenStripes ? new List<Color>() { stripeColors[NumStripes / 2 - 1], stripeColors[NumStripes / 2] } : new List<Color>() { stripeColors[NumStripes / 2] };
-                if (!EvenStripes && R.NextDouble() < BIG_COA_CHANCE)
-                {
-                    coaSizeRel = stripeSizes[(NumStripes / 2) - 1] + stripeSizes[(NumStripes / 2)] + stripeSizes[(NumStripes / 2) + 1];
-                    forbiddenCoaColors.Add(stripeColors[(NumStripes / 2) - 1]);
-                    forbiddenCoaColors.Add(stripeColors[(NumStripes / 2) + 1]);
-                }
-
-                List<Color> candidateColors = new List<Color>();
-                foreach (Color c in stripeColors.Except(forbiddenCoaColors)) if (!candidateColors.Contains(c)) candidateColors.Add(c);
-                candidateColors.Add(ColorManager.GetRandomColor(forbiddenCoaColors));
-                CoatOfArmsPrimaryColor = candidateColors[R.Next(0, candidateColors.Count)];
-
-                ApplyCoatOfArms();
+                bool offsetToLeft = R.NextDouble() < MAIN_STRIPE_COA_OFFSET_LEFT_CHANCE;
+                if (offsetToLeft) CoatOfArmsPosition.X -= offset;
+                else CoatOfArmsPosition.X += offset;
             }
+            if (applyOffset && StripeDirection == StripeDirectionType.Vertical) // Offset on vertical stripes
+            {
+                float minOffset = MAIN_STRIPE_COA_OFFSET_MIN;
+                float maxOffset = (FlagHeight / 2) - (CoatOfArmsSize / 2) - MAIN_STRIPE_COA_OFFSET_MIN_EDGE_MARGIN;
+                float offset = RandomRange(minOffset, maxOffset);
+                if (minOffset > maxOffset) offset = maxOffset;
+
+                bool offsetToLeft = R.NextDouble() < MAIN_STRIPE_COA_OFFSET_UP_CHANCE;
+                if (offsetToLeft) CoatOfArmsPosition.Y -= offset;
+                else CoatOfArmsPosition.Y += offset;
+            }
+
+            // Color
+            List<Color> candidateColors = new List<Color>();
+            foreach (Color c in StripeColors.Except(forbiddenCoaColors)) if (!candidateColors.Contains(c)) candidateColors.Add(c);
+            candidateColors.Add(ColorManager.GetRandomColor(forbiddenCoaColors));
+            CoatOfArmsPrimaryColor = candidateColors[R.Next(0, candidateColors.Count)];
+
+            ApplyCoatOfArms();
         }
 
         /// <summary>
@@ -329,7 +413,7 @@ namespace FlagGeneration
             }
 
             // Coa
-            if (R.NextDouble() < COA_CHANCE)
+            if (R.NextDouble() < LEFT_TRIANGLE_COA_CHANCE)
             {
                 CoatOfArmsPosition = new Vector2(coaXPos, FlagHeight / 2);
                 float maxCoaSize = Math.Min(FlagHeight * 0.5f, coaXPos * 1.8f);
@@ -354,7 +438,7 @@ namespace FlagGeneration
             DrawPolygon(Svg, triangle2, overlayColor);
 
             // Coa
-            if (R.NextDouble() < COA_CHANCE)
+            if (R.NextDouble() < ANTIGUA_COA_CHANCE)
             {
                 float height = RandomRange(0.2f, 0.4f);
                 CoatOfArmsPosition = new Vector2(FlagWidth / 2, height * FlagHeight);
@@ -399,6 +483,47 @@ namespace FlagGeneration
                 default:
                     throw new Exception("OverlayType not handled");
             }
+        }
+
+        /// <summary>
+        /// Generates an array of randomized stripe sizes that together sum up to a given total size, ensuring that each stripe is at least the specified minimum size.
+        /// </summary>
+        /// <param name="totalSize">The total combined size of all stripes.</param>
+        /// <param name="numStripes">The number of stripes to generate.</param>
+        /// <param name="minStripeSize">The minimum allowed size for any stripe.</param>
+        /// <returns>An array of floats representing stripe sizes that sum to totalSize.</returns>
+        /// <exception cref="ArgumentException">
+        /// Thrown if the total size is too small to satisfy the minimum size constraint for all stripes.
+        /// </exception>
+        public static float[] GenerateRandomStripeSizes(float totalSize, int numStripes, float minStripeSize)
+        {
+            if (numStripes <= 0) throw new ArgumentException("numStripes must be greater than zero.");
+            if (minStripeSize * numStripes > totalSize) // Reduce min size if total size is too small
+            {
+                minStripeSize = totalSize / numStripes;
+            }
+
+            float remaining = totalSize - (minStripeSize * numStripes);
+            float[] randomWeights = new float[numStripes];
+            float totalWeight = 0f;
+
+            // Generate random weights
+            Random rand = new Random();
+            for (int i = 0; i < numStripes; i++)
+            {
+                randomWeights[i] = (float)rand.NextDouble();
+                totalWeight += randomWeights[i];
+            }
+
+            // Distribute remaining size proportionally to random weights
+            float[] stripeSizes = new float[numStripes];
+            for (int i = 0; i < numStripes; i++)
+            {
+                float extra = (totalWeight > 0f) ? (randomWeights[i] / totalWeight) * remaining : 0f;
+                stripeSizes[i] = minStripeSize + extra;
+            }
+
+            return stripeSizes;
         }
 
         #endregion
