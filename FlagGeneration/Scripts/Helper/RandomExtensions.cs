@@ -12,7 +12,7 @@ public static class RandomExtensions
     public static bool Check(this Random random, float chance)
     {
         if (random == null) throw new ArgumentNullException(nameof(random));
-        return random.NextDouble() < chance;
+        return random.NextDouble() <= chance;
     }
 
     /// <summary>

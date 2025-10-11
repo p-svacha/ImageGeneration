@@ -77,11 +77,20 @@
     <Compile Include="Scripts\Helper\DictionaryExtensions.cs" />
     <Compile Include="Scripts\Helper\Helper.cs" />
     <Compile Include="Scripts\Helper\RandomExtensions.cs" />
+    <Compile Include="Scripts\Patterns\Cross\CrossLineAttributes.cs" />
+    <Compile Include="Scripts\Patterns\Cross\CrossElement.cs" />
+    <Compile Include="Scripts\Patterns\Cross\CrossLayout.cs" />
+    <Compile Include="Scripts\Patterns\Cross\CrossStyle.cs" />
+    <Compile Include="Scripts\Patterns\Cross\Elements\CenterElement.cs" />
+    <Compile Include="Scripts\Patterns\Cross\Elements\DiagonalLine_NE_SW.cs" />
+    <Compile Include="Scripts\Patterns\Cross\Elements\DiagonalLine_NW_SE.cs" />
+    <Compile Include="Scripts\Patterns\Cross\Elements\HorizontalLine.cs" />
+    <Compile Include="Scripts\Patterns\Cross\Elements\VerticalLine.cs" />
     <Compile Include="Scripts\Patterns\MainPatternId.cs" />
     <Compile Include="Scripts\Patterns\Pattern_Checkers.cs" />
     <Compile Include="Scripts\Patterns\Pattern_Rays.cs" />
     <Compile Include="Scripts\Patterns\Pattern_ScatteredStripesAndSymbols.cs" />
-    <Compile Include="Scripts\Patterns\Pattern_Cross.cs" />
+    <Compile Include="Scripts\Patterns\Cross\Pattern_Cross.cs" />
     <Compile Include="Scripts\Patterns\Pattern_Diagonal.cs" />
     <Compile Include="Scripts\Shapes\LineModifierType.cs" />
     <Compile Include="Scripts\Shapes\Rectangle.cs" />
@@ -115,6 +124,7 @@
     </BootstrapperPackage>
   </ItemGroup>
   <ItemGroup>
+    <None Include="Documentation\Changelong.md" />
     <Content Include="Resources\CoatOfArms\**\*.svg">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
@@ -129,5 +139,6 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
+  <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

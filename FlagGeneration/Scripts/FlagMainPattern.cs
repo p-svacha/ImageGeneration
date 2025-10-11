@@ -6,17 +6,17 @@ namespace FlagGeneration
     public abstract class FlagMainPattern
     {
         // Flag Attributes
-        protected Flag Flag { get; private set; }
+        public Flag Flag { get; private set; }
         protected Random R => Flag.R;
 
         // Area to apply
-        protected float AreaX { get; private set; }
-        protected float AreaY { get; private set; }
-        protected float AreaWidth { get; private set; }
-        protected float AreaHeight { get; private set; }
-        protected Vector2 AreaStartPoint { get; private set; }
-        protected Vector2 AreaEndPoint { get; private set; }
-        protected Vector2 AreaCenter { get; private set; }
+        public float AreaX { get; private set; }
+        public float AreaY { get; private set; }
+        public float AreaWidth { get; private set; }
+        public float AreaHeight { get; private set; }
+        public Vector2 AreaStartPoint { get; private set; }
+        public Vector2 AreaEndPoint { get; private set; }
+        public Vector2 AreaCenter { get; private set; }
 
         public FlagMainPattern(Flag flag)
         {

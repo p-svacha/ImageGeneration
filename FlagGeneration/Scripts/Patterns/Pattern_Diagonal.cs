@@ -10,7 +10,7 @@ using System.Web.WebSockets;
 
 namespace FlagGeneration
 {
-    class Pattern_Diagonal : FlagMainPattern
+    public class Pattern_Diagonal : FlagMainPattern
     {
         public enum Style
         {

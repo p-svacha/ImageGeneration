@@ -68,13 +68,6 @@ namespace FlagGeneration
             { SymbolId.Cross, 20 }
         };
 
-        protected Dictionary<LineModifierType, int> LineModifiers = new Dictionary<LineModifierType, int>()
-        {
-            { LineModifierType.Rectangles, 100 },
-            { LineModifierType.Spikes, 60 },
-            { LineModifierType.Hook, 80 },
-        };
-
         /// <summary>
         /// Creates a new flag with the given seed and draws it on the given SvgDocument.
         /// </summary>
@@ -248,32 +241,35 @@ namespace FlagGeneration
         /// Returns a new color to be used for a flag element.
         /// <br/>Will never return a color in the forbiddenColors list.
         /// <br/>Prefers returning a color that already exists in the flag, but has a chance of returning a completely new color.
-        /// <br/>The chance of reusing an existing color increases with the number of colors already in the flag.
+        /// <br/>The chance of reusing an already used color increases with the number of colors already in the flag.
+        /// <br/>It is possible to mock the already used colors by passing the usedColors param.
         /// </summary>
-        public Color GetRandomColor(List<Color> forbiddenColors = null)
+        public Color GetRandomColor(List<Color> forbiddenColors = null, List<Color> usedColors = null)
         {
-            if(forbiddenColors == null) forbiddenColors = new List<Color>();
+            if (forbiddenColors == null) forbiddenColors = new List<Color>();
+            else forbiddenColors = new List<Color>(forbiddenColors); // make a copy just to be safe
+            if (usedColors == null) usedColors = new List<Color>(Colors);
 
             // Return any non-forbidden color if flag doesn't yet contain any color 
-            if (Colors.Count == 0)
+            if (usedColors.Count == 0)
             {
                 return ColorManager.GetRandomColor(forbiddenColors);
             }
 
             // Return any non-forbidden color if all used flag colors are forbidden
-            if (Colors.All(c => forbiddenColors.Contains(c)))
+            if (usedColors.All(c => forbiddenColors.Contains(c)))
             {
                 return ColorManager.GetRandomColor(forbiddenColors);
             }
 
             // Calculate chance that a completely new color is chosen
             float newColorChance;
-            if (Colors.Count == 1) newColorChance = 1f;
-            else if (Colors.Count == 2) newColorChance = 0.6f;
-            else if (Colors.Count == 3) newColorChance = 0.35f;
-            else if (Colors.Count == 4) newColorChance = 0.2f;
-            else if (Colors.Count == 5) newColorChance = 0.1f;
-            else if (Colors.Count == 6) newColorChance = 0.02f;
+            if (usedColors.Count == 1) newColorChance = 1f;
+            else if (usedColors.Count == 2) newColorChance = 0.6f;
+            else if (usedColors.Count == 3) newColorChance = 0.35f;
+            else if (usedColors.Count == 4) newColorChance = 0.2f;
+            else if (usedColors.Count == 5) newColorChance = 0.1f;
+            else if (usedColors.Count == 6) newColorChance = 0.02f;
             else newColorChance = 0f;
                 
             bool returnNewColor = R.Check(newColorChance);
@@ -282,7 +278,7 @@ namespace FlagGeneration
             if (returnNewColor)
             {
                 List<Color> forbiddenWithFlagColors = new List<Color>(forbiddenColors);
-                forbiddenWithFlagColors.AddRange(Colors);
+                forbiddenWithFlagColors.AddRange(usedColors);
                 return ColorManager.GetRandomColor(forbiddenWithFlagColors);
             }
 
@@ -290,7 +286,7 @@ namespace FlagGeneration
             else
             {
                 List<Color> candidates = new List<Color>();
-                foreach (Color c in Colors.Where(c => !forbiddenColors.Contains(c))) candidates.Add(c);
+                foreach (Color c in usedColors.Where(c => !forbiddenColors.Contains(c))) candidates.Add(c);
                 return ColorManager.GetRandomColorFromCandidates(candidates);
             }
         }
@@ -389,16 +385,13 @@ namespace FlagGeneration
 
         #region Lines
 
-        public LineModifierType GetRandomLineModifier()
-        {
-            return LineModifiers.GetWeightedRandomElement(R);
-        }
-
         /// <summary>
         /// Modifies a line from startPoint to endPoint with a given thickness with a certain pattern that extends the thickness of the line by modifierWidth
         /// </summary>
         public void EnhanceLine(Vector2 startPoint, Vector2 endPoint, float lineThickness, LineModifierType modifierType, int numRepeats, float modifierWidth, Color lineColor)
         {
+            if (modifierType == LineModifierType.None) return;
+
             Vector2 line = endPoint - startPoint;
             float lineLength = line.Length();
             float step = lineLength / (numRepeats * 2 + 1);

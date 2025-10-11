@@ -8,6 +8,7 @@ namespace FlagGeneration
 {
     public enum LineModifierType
     {
+        None,
         Rectangles,
         Spikes,
         Hook

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace FlagGeneration
 {
-    class Pattern_CoaOnly : FlagMainPattern
+    public class Pattern_CoaOnly : FlagMainPattern
     {
         public enum Style
         {

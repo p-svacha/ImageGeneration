@@ -35,5 +35,10 @@ namespace FlagGeneration
 
         protected virtual void OverrideValues() { }
         public abstract void Draw(Vector2 pos, float size, float angle, Color primaryColor, Color secondaryColor);
+        public void Draw(Vector2 pos, float size, float angle, Color primaryColor)
+        {
+            Color secondaryColor = Flag.GetRandomColor(primaryColor);
+            Draw(pos, size, angle, primaryColor, secondaryColor);
+        }
     }
 }

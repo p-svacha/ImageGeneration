@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace FlagGeneration
 {
-    class Pattern_Stripes : FlagMainPattern
+    public class Pattern_Stripes : FlagMainPattern
     {
         private Dictionary<int, int> NumStripesProbabilities = new Dictionary<int, int>()
         {

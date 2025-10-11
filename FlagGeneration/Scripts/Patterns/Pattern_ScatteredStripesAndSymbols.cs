@@ -10,7 +10,7 @@ using System.Web.WebSockets;
 
 namespace FlagGeneration
 {
-    class Pattern_ScatteredStripesAndSymbols : FlagMainPattern
+    public class Pattern_ScatteredStripesAndSymbols : FlagMainPattern
     {
         private const int STRIPE_OFFSET = 150; // how much outside the flag the stripes start (needed to avoid seeing the end of the stripe)
 

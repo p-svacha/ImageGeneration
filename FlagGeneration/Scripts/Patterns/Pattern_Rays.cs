@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace FlagGeneration
 {
-    class Pattern_Rays : FlagMainPattern
+    public class Pattern_Rays : FlagMainPattern
     {
         // Attributes
         private ColorScheme ChosenColorScheme;

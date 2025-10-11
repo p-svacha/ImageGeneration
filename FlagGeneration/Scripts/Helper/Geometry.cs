@@ -137,5 +137,35 @@ namespace FlagGeneration
 
             return vertices.ToList();
         }
+
+
+        /// <summary>
+        /// Returns the four vertices of a line from a start to an end point, with the given thickness and an optional parallel offset.
+        /// <br/>Positive offset moves the line to the right relative to the start→end direction, negative to the left.
+        /// </summary>
+        public static Vector2[] GetLineVertices(Vector2 start, Vector2 end, float thickness, float offset)
+        {
+            // Add some padding to thickness to avoid artifacts
+            thickness += 0.5f;
+
+            Vector2 dir = end - start;
+            float length = dir.Length();
+            if (length == 0) return new Vector2[4] { start, start, start, start }; // degenerate case
+
+            dir /= length; // normalize manually
+            Vector2 normal = new Vector2(-dir.Y, dir.X); // right-hand perpendicular
+
+            float halfT = thickness / 2f;
+            Vector2 offsetVec = normal * offset;
+            Vector2 halfThicknessVec = normal * halfT;
+
+            // Clockwise vertices
+            Vector2 v0 = start - halfThicknessVec + offsetVec;
+            Vector2 v1 = start + halfThicknessVec + offsetVec;
+            Vector2 v2 = end + halfThicknessVec + offsetVec;
+            Vector2 v3 = end - halfThicknessVec + offsetVec;
+
+            return new Vector2[] { v0, v1, v2, v3 };
+        }
     }
 }
