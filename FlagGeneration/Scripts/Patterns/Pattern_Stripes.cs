@@ -529,6 +529,8 @@ namespace FlagGeneration
         {
             // Chance that coa also covers adjacent stripes of ChosenMainStripeLocation
             bool coversAdjacentStripes = R.Check(MAIN_STRIPE_COA_BIG_CHANCE);
+            if (HasWideMainStripe && ChosenNoOverlayContentLocation == NoOverlayContentLocation.MainStripe && (ChosenMainStripeLocation == MainStripeLocation.FirstStripe || ChosenMainStripeLocation == MainStripeLocation.LastStripe))
+                coversAdjacentStripes = false; // If coat of arms is on a wide first or last stripe, it cannot cover adjacent stripe (looks weird)
 
             // Identify the stripes covered by the symbols
             List<int> coveredStripedIndices = new List<int>();

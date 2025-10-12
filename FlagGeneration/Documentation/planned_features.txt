@@ -1,1 +1,0 @@
-- throw out complex and assymetrical prefab coa's and new ones that are simple and symmetrical

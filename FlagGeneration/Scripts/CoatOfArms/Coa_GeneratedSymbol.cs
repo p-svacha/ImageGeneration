@@ -17,7 +17,7 @@ namespace FlagGeneration
     {
         private const int MIN_DEPTH = 2;
         private const int MAX_DEPTH = 5;
-        
+
         private List<Rule> Rules = new List<Rule>()
         {
             new Rule_EmptyToCircle(),
@@ -42,6 +42,8 @@ namespace FlagGeneration
             float startAngle = R.Next(0, 4) * 90;
             Shapes.Add(new Shape_EmptyRoot(Flag, Shape.GetNextId(), Vector2.Zero, startAngle));
 
+            bool realignCenter = false;
+
             int depth = R.Range(MIN_DEPTH, MAX_DEPTH);
             int counter = 0;
             while((counter < 100) && (counter < depth || Shapes.All(x => x.IsEmpty) || Shapes.Any(x => x.IsEmpty && x.CanApplyRule)))
@@ -50,31 +52,48 @@ namespace FlagGeneration
                 {
                     foreach (Shape s in Shapes.Where(x => x.Type == ShapeType.Empty)) s.Type = ShapeType.EmptyLeaf;
                 }
-                ApplyRandomRule(PrimaryColor);
+                Rule appliedRule = ApplyRandomRule(PrimaryColor);
+                if (appliedRule != null && appliedRule.ForceRealignCenter) realignCenter = true;
                 counter++;
             }
 
             // Compute bounding box in local generation space
-            float symbolMinX = Shapes.Where(x => !x.IsEmpty).Min(x => x.Position.X - x.Dimensions.X / 2f);
-            float symbolMaxX = Shapes.Where(x => !x.IsEmpty).Max(x => x.Position.X + x.Dimensions.X / 2f);
-            float symbolMinY = Shapes.Where(x => !x.IsEmpty).Min(x => x.Position.Y - x.Dimensions.Y / 2f);
-            float symbolMaxY = Shapes.Where(x => !x.IsEmpty).Max(x => x.Position.Y + x.Dimensions.Y / 2f);
+            float minX = Shapes.Where(x => !x.IsEmpty).Min(x => x.Position.X - x.Dimensions.X / 2f);
+            float maxX = Shapes.Where(x => !x.IsEmpty).Max(x => x.Position.X + x.Dimensions.X / 2f);
+            float minY = Shapes.Where(x => !x.IsEmpty).Min(x => x.Position.Y - x.Dimensions.Y / 2f);
+            float maxY = Shapes.Where(x => !x.IsEmpty).Max(x => x.Position.Y + x.Dimensions.Y / 2f);
 
             // Calculate where the center point lies of the generated coa in generaion space
-            Vector2 symbolCenter = new Vector2((symbolMinX + symbolMaxX) / 2f, (symbolMinY + symbolMaxY) / 2f);
+            Vector2 symbolCenter;
 
             // Calculate final size of generated coa in generation space
-            float symbolSize = Math.Max(symbolMaxX - symbolMinX, symbolMaxY - symbolMinY);
+            float symbolSize;
+
+            if (realignCenter)
+            {
+                symbolCenter = new Vector2((minX + maxX) / 2f, (minY + maxY) / 2f);
+                symbolSize = Math.Max(maxX - minX, maxY - minY);
+            }
+            else
+            {
+                // Keep (0,0) as center; size by the largest half-extent from that center
+                float halfW = Math.Max(Math.Abs(minX), Math.Abs(maxX));
+                float halfH = Math.Max(Math.Abs(minY), Math.Abs(maxY));
+                symbolCenter = Vector2.Zero;           // center stays fixed
+                float biggestHalfExtent = Math.Max(halfW, halfH);
+                // Program.DebugMessage("BiggestHalfExtent: " + biggestHalfExtent);
+                symbolSize = 2f * biggestHalfExtent;
+            }
 
             // Translate into target size and calculate world center position
             float scaleFactor = Size / symbolSize;
 
             // Calculate absoulte world position center of generated coa
-            Vector2 worldCenter = Position - (symbolCenter * scaleFactor);
+            Vector2 worldCenter = Position - symbolCenter * scaleFactor;
 
-            Program.DebugMessage("GENERATED COA: Depth: " + depth + ", Center: " + symbolCenter + ", Dimensions: " + symbolMinX + "/" + symbolMinY + " => " + symbolMaxX + "/" + symbolMaxY + ": Resulting size: " + symbolSize + ", ScaleFactor: " + scaleFactor);
-            Program.DebugMessage("TargetSize: " + Size + ", GeneratedSize: " + symbolSize + " --> ScaleFactor: " + scaleFactor);
-            foreach (Shape s in Shapes) Program.DebugMessage(s.ToString());
+            Program.DebugMessage("GENERATED COA: Depth: " + depth + ", Center: " + symbolCenter + ", Dimensions: " + minX + "/" + minY + " => " + maxX + "/" + maxY);
+            Program.DebugMessage("TargetSize: " + Size + ", GeneratedSize: " + symbolSize + " --> ScaleFactor: " + scaleFactor + ", realignCenter: " + realignCenter);
+            // foreach (Shape s in Shapes) Program.DebugMessage(s.ToString());
             foreach (Shape s in Shapes.Where(x => !x.IsEmpty)) s.Draw(worldCenter, scaleFactor, PrimaryColor);
         }
 
@@ -82,16 +101,16 @@ namespace FlagGeneration
         {
             Shapes.Clear();
         }
-        private void ApplyRandomRule(Color c)
+        private Rule ApplyRandomRule(Color c)
         {
             List<int> candidateShapeIds = Shapes.Where(x => x.IsEmpty && x.CanApplyRule).Select(x => x.Id).Distinct().ToList();
-            if (candidateShapeIds.Count == 0) return;
+            if (candidateShapeIds.Count == 0) return null;
             int sourceId = candidateShapeIds[R.Next(0, candidateShapeIds.Count)];
             List<Shape> sourceShapes = Shapes.Where(x => x.Id == sourceId).ToList();
             ShapeType sourceType = sourceShapes[0].Type;
 
             Rule targetRule = GetRandomRule(R, sourceType);
-            Program.DebugMessage("Rule chosen: " + targetRule.GetType().ToString());
+            // Program.DebugMessage("Rule chosen: " + targetRule.GetType().ToString() + ". Applied to Id " + sourceId);
             targetRule.GenerateNewRandomValues(R);
             
             List<int> nextIds = new List<int>();
@@ -101,6 +120,8 @@ namespace FlagGeneration
                 targetShape.CanApplyRule = false;
                 targetRule.Apply(Flag, Shapes, targetShape, c, nextIds.ToArray());
             }
+
+            return targetRule;
         }
 
 
@@ -209,10 +230,17 @@ namespace FlagGeneration
             {
                 Type = ShapeType.Polygon;
                 Vertices = vertices;
+
+                // Calculate local bounding box
                 float minX = Vertices.Min(x => x.X);
                 float maxX = Vertices.Max(x => x.X);
                 float minY = Vertices.Min(x => x.Y);
                 float maxY = Vertices.Max(x => x.Y);
+                Vector2 localCenter = new Vector2((minX + maxX) / 2f, (minY + maxY) / 2f);
+
+                // Recenter vertices so bounding box center is (0,0)
+                for (int i = 0; i < Vertices.Count; i++) Vertices[i] -= localCenter;
+
                 Dimensions = new Vector2(maxX - minX, maxY - minY);
                 //Vector2 localCenter = new Vector2((minX + maxX) / 2, (minY + maxY) / 2);
                 //Console.WriteLine(localCenter);
@@ -244,7 +272,7 @@ namespace FlagGeneration
 
             public Shape_Moon(Flag flag, int id, Vector2 position, float angle, float outerRadius, float innerRadius, float innerOffset) : base(flag, id, angle)
             {
-                Type = ShapeType.Polygon;
+                Type = ShapeType.Moon;
                 OuterRadius = outerRadius;
                 InnerRadius = innerRadius;
                 InnerOffset = innerOffset;
@@ -256,9 +284,11 @@ namespace FlagGeneration
             public override void Draw(Vector2 pos, float scaleFactor, Color color)
             {
                 Vector2 worldCenter = pos + (Position * scaleFactor);
+                
                 float worldOuterRadius = OuterRadius * scaleFactor;
                 float worldInnerRadius = InnerRadius * scaleFactor;
                 float worldInnerOffset = InnerOffset * scaleFactor;
+                // Program.DebugMessage(worldOuterRadius.ToString() + " / " + worldInnerRadius.ToString() + " / " + worldInnerOffset.ToString());
                 Flag.DrawMoon(worldCenter, worldOuterRadius, worldInnerRadius, worldInnerOffset, Angle, color);
             }
         }
@@ -269,6 +299,7 @@ namespace FlagGeneration
             public abstract int GetChanceToAppearFor(ShapeType type);
             public abstract void Apply(Flag flag, List<Shape> shapes, Shape shape, Color c, int[] nextIds);
             public abstract void GenerateNewRandomValues(Random R);
+            public abstract bool ForceRealignCenter {get;} // If true, the center of the generated coat of arms will be readjusted to be the actual real center of all shapes
         }
 
         public class Rule_EmptyToCircle : Rule
@@ -289,6 +320,7 @@ namespace FlagGeneration
             {
                 Size = R.Range(MIN_SIZE, MAX_SIZE);
             }
+            public override bool ForceRealignCenter => false;
         }
         public class Rule_EmptyToPolygon : Rule
         {
@@ -388,6 +420,8 @@ namespace FlagGeneration
                 StretchFactor = R.NextDouble() < STRETCH_CHANCE ? R.Range(MIN_STRETCH_FACTOR, MAX_STRETCH_FACTOR) : 1;
                 IsFlipped = R.NextDouble() < FLIP_CHANCE;
             }
+
+            public override bool ForceRealignCenter => false;
         }
         public class Rule_EmptyToMoon : Rule
         {
@@ -424,10 +458,14 @@ namespace FlagGeneration
                 InnerOffset = R.Range(MIN_INNER_OFFSET * OuterRadius, MAX_INNER_OFFSET * OuterRadius);
 
                 float minInnerRadius = Math.Abs(OuterRadius - InnerOffset);
-                float maxInnerRadius = InnerOffset + OuterRadius;
+                float maxInnerRadius = (InnerOffset + OuterRadius) * 0.95f;
+                // Program.DebugMessage("outerRadius: " + OuterRadius + ", innerOffset: " + InnerOffset + ", minInnerRadius: " + minInnerRadius + ", maxInnerRadius: " + maxInnerRadius);
                 InnerRadius = R.Range(minInnerRadius, maxInnerRadius);
+
                 HasSymbolAtInnerCenter = R.NextDouble() < SYMBOL_AT_INNER_CENTER_CHANCE;
             }
+
+            public override bool ForceRealignCenter => false;
         }
 
         public class Rule_EmptyToCircleEmpties : Rule
@@ -521,8 +559,12 @@ namespace FlagGeneration
                     Mod == Modifier.ReplaceAlternate && NumElements % 2 != 0)
                     Mod = Modifiers.GetWeightedRandomElement(R);
                 ModOffsetMultiplier = R.Range(MOD_MIN_OFFSET_MULTIPLIER, MOD_MAX_OFFSET_MULTIPLIER);
-                ModAlternateId = R.Next(0, 2);
+                ModAlternateId = R.Next(0, 2); // 0 or 1
+
+                // Program.DebugMessage("NumElements: " + NumElements + ", Chosen modifier: " + Mod.ToString() + ", KeepCenter: " + KeepCenter);
             }
+
+            public override bool ForceRealignCenter => (Mod == Modifier.ReplaceOffsetFirst) || (Mod == Modifier.OffsetAlternate && NumElements == 2);
         }
         public class Rule_EmptyToEmptyExtend : Rule
         {
@@ -545,6 +587,8 @@ namespace FlagGeneration
             {
                 Distance = R.Range(MIN_DISTANCE, MAX_DISTANCE);
             }
+
+            public override bool ForceRealignCenter => true;
         }
         
     }

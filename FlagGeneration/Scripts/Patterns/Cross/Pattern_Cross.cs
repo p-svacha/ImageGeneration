@@ -32,7 +32,7 @@ namespace FlagGeneration
         private const float CENTER_CIRCLE_CHANCE_SIMPLE_VERSION = 0.09f;
         private const float CENTER_CIRCLE_MIN_RADIUS = 0.1f; // % of area width
         private const float CENTER_CIRCLE_MAX_RADIUS = 0.3f; // % of area width
-        private const float CENTER_CIRCLE_BEHIND_LINES_CHANCE = 0.05f; // Chance that the center circle appears behind at least any 1 cross line.
+        private const float CENTER_CIRCLE_BEHIND_LINES_CHANCE = 0.04f; // Chance that the center circle appears behind at least any 1 cross line.
 
         private const float CENTER_CIRCLE_COA_CHANCE = 0.6f;
 

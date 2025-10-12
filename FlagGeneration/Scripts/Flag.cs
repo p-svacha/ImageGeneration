@@ -51,14 +51,14 @@ namespace FlagGeneration
             { MainPatternId.CoaOnly, 55 },
             { MainPatternId.Diagonal, 12 },
             { MainPatternId.Cross, 70 },
-            { MainPatternId.ScatteredStripesAndSymbols, 35 },
+            { MainPatternId.ScatteredStripesAndSymbols, 32 },
             { MainPatternId.Checkers, 45 },
-            { MainPatternId.Rays, 35 }
+            { MainPatternId.Rays, 32 }
         };
 
         protected Dictionary<CoatOfArms, int> CoatOfArms = new Dictionary<CoatOfArms, int>()
         {
-            { new Coa_Prefab(), 100 },
+            { new Coa_Prefab(), 90 },
             { new Coa_SingleSymbol(), 100 },
             { new Coa_Framed(), 50 },
             { new Coa_SymbolCircle(), 60 },
@@ -210,7 +210,7 @@ namespace FlagGeneration
             SvgMoveToSegment svgStartMove = new SvgMoveToSegment(startPoint);
             svgPath.PathData.Add(svgStartMove);
 
-            SvgArcSegment outerArc = new SvgArcSegment(startPoint, outerRadius, outerRadius, 0, SvgArcSize.Large, SvgArcSweep.Negative, endPoint);
+            SvgArcSegment outerArc = new SvgArcSegment(startPoint, outerRadius, outerRadius, 0, (innerRadius > outerRadius) ? SvgArcSize.Small : SvgArcSize.Large, SvgArcSweep.Negative, endPoint);
             svgPath.PathData.Add(outerArc);
 
             SvgArcSegment innerArc = new SvgArcSegment(endPoint, innerRadius, innerRadius, 0, SvgArcSize.Small, SvgArcSweep.Positive, startPoint);
