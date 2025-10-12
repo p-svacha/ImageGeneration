@@ -34,6 +34,7 @@
 - Improved CoaOnly pattern
   - Coat of arms can now appear in top left corner instead of center
 - Added option to run program with debug messages (5th arg = "debug")
+- Added this changelog
 - Lots of code refactoring and cleanup
 
 ## v1.0.4 (2025-10-09)

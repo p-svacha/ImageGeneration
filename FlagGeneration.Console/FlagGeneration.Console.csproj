@@ -6,8 +6,8 @@
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
     <ProjectGuid>{9C8ABB5C-59FE-494A-ABB5-DF08F8631CED}</ProjectGuid>
     <OutputType>Exe</OutputType>
-    <RootNamespace>FlagGeneration</RootNamespace>
-    <AssemblyName>FlagGeneration</AssemblyName>
+    <RootNamespace>FlagGeneration.Console</RootNamespace>
+    <AssemblyName>FlagGenerator</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
@@ -49,13 +49,13 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Svg, Version=3.1.0.0, Culture=neutral, PublicKeyToken=12a0bac221edeae2, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\packages\Svg.dll</HintPath>
+      <HintPath>..\packages\Svg.3.1.1\lib\net452\Svg.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Numerics" />
+    <Reference Include="System.Numerics.Vectors" />
     <Reference Include="System.Web" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
@@ -67,48 +67,6 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="Scripts\CoatOfArms.cs" />
-    <Compile Include="Scripts\CoatOfArms\Coa_GeneratedSymbol.cs" />
-    <Compile Include="Scripts\CoatOfArms\Coa_SymbolCircle.cs" />
-    <Compile Include="Scripts\CoatOfArms\Coa_Framed.cs" />
-    <Compile Include="Scripts\CoatOfArms\Coa_SingleSymbol.cs" />
-    <Compile Include="Scripts\CoatOfArms\Coa_Prefab.cs" />
-    <Compile Include="Scripts\Color\ColorDef.cs" />
-    <Compile Include="Scripts\Color\ColorId.cs" />
-    <Compile Include="Scripts\Flag.cs" />
-    <Compile Include="Scripts\Helper\DictionaryExtensions.cs" />
-    <Compile Include="Scripts\Helper\Helper.cs" />
-    <Compile Include="Scripts\Helper\ListExtensions.cs" />
-    <Compile Include="Scripts\Helper\RandomExtensions.cs" />
-    <Compile Include="Scripts\Patterns\Cross\CrossLineAttributes.cs" />
-    <Compile Include="Scripts\Patterns\Cross\CrossElement.cs" />
-    <Compile Include="Scripts\Patterns\Cross\CrossLayout.cs" />
-    <Compile Include="Scripts\Patterns\Cross\CrossStyle.cs" />
-    <Compile Include="Scripts\Patterns\Cross\Elements\CenterElement.cs" />
-    <Compile Include="Scripts\Patterns\Cross\Elements\DiagonalLine_NE_SW.cs" />
-    <Compile Include="Scripts\Patterns\Cross\Elements\DiagonalLine_NW_SE.cs" />
-    <Compile Include="Scripts\Patterns\Cross\Elements\HorizontalLine.cs" />
-    <Compile Include="Scripts\Patterns\Cross\Elements\VerticalLine.cs" />
-    <Compile Include="Scripts\Patterns\MainPatternId.cs" />
-    <Compile Include="Scripts\Patterns\Pattern_Checkers.cs" />
-    <Compile Include="Scripts\Patterns\Pattern_Rays.cs" />
-    <Compile Include="Scripts\Patterns\Pattern_ScatteredStripesAndSymbols.cs" />
-    <Compile Include="Scripts\Patterns\Cross\Pattern_Cross.cs" />
-    <Compile Include="Scripts\Patterns\Pattern_Diagonal.cs" />
-    <Compile Include="Scripts\Shapes\LineModifierType.cs" />
-    <Compile Include="Scripts\Shapes\Rectangle.cs" />
-    <Compile Include="Scripts\Symbol\SymbolId.cs" />
-    <Compile Include="Scripts\Symbol\Symbol_Cross.cs" />
-    <Compile Include="Scripts\Symbol\Symbol_Circle.cs" />
-    <Compile Include="Scripts\Symbol\Symbol_Special_Star.cs" />
-    <Compile Include="Scripts\Symbol\Symbol_Default_Star.cs" />
-    <Compile Include="Scripts\Helper\ColorManager.cs" />
-    <Compile Include="Scripts\FlagGenerator.cs" />
-    <Compile Include="Scripts\Helper\Geometry.cs" />
-    <Compile Include="Scripts\FlagMainPattern.cs" />
-    <Compile Include="Scripts\Patterns\Pattern_CoaOnly.cs" />
-    <Compile Include="Scripts\Patterns\Pattern_Stripes.cs" />
-    <Compile Include="Scripts\Symbol.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
@@ -127,9 +85,14 @@
     </BootstrapperPackage>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Documentation\Changelog.md" />
-    <Content Include="Documentation\planned_features.txt" />
-    <Content Include="Resources\CoatOfArms\**\*.svg">
+    <!-- All prefab SVGs -->
+    <Content Include="..\FlagGeneration.Core\Resources\CoatOfArms\**\*.svg">
+      <Link>Resources\CoatOfArms\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- Docs living in Core -->
+    <Content Include="..\FlagGeneration.Core\documentation\changelog.md">
+      <Link>changelog.md</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
@@ -143,6 +106,11 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
-  <ItemGroup />
+  <ItemGroup>
+    <ProjectReference Include="..\FlagGeneration.Core\FlagGeneration.Core.csproj">
+      <Project>{bd156b4c-ab67-47d4-8951-785581692830}</Project>
+      <Name>FlagGeneration.Core</Name>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

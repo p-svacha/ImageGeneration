@@ -7,7 +7,6 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
-using System.Web.WebSockets;
 
 namespace FlagGeneration
 {
@@ -182,7 +181,7 @@ namespace FlagGeneration
             ChosenCrossLayout = IsSimpleVersion ? SimpleVersionLayouts.GetWeightedRandomElement(R) : Layouts.GetWeightedRandomElement(R);
             ChosenLayerLayout = LayerLayouts.GetWeightedRandomElement(R);
 
-            Program.DebugMessage("Chosen Cross Layout: " + ChosenCrossLayout.ToString() + ", Chosen Layer Layout: " + ChosenLayerLayout.ToString());
+            Console.WriteLine("Chosen Cross Layout: " + ChosenCrossLayout.ToString() + ", Chosen Layer Layout: " + ChosenLayerLayout.ToString());
 
             ActiveElements = GetElementsForLayout(ChosenCrossLayout);
 
@@ -618,7 +617,7 @@ namespace FlagGeneration
         /// </summary>
         private void DrawCrossElements()
         {
-            Program.DebugMessage("DiagStyle: " + DiagonalCrossAttributes.Style.ToString() + ", DiagColors: " + DiagonalCrossAttributes.Color1.ToString() + " / " + DiagonalCrossAttributes.Color2.ToString() + " / " + DiagonalCrossAttributes.Color3.ToString());
+            Console.WriteLine("DiagStyle: " + DiagonalCrossAttributes.Style.ToString() + ", DiagColors: " + DiagonalCrossAttributes.Color1.ToString() + " / " + DiagonalCrossAttributes.Color2.ToString() + " / " + DiagonalCrossAttributes.Color3.ToString());
 
             List<Action> DrawActions = new List<Action>();
 

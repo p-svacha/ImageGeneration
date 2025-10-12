@@ -6,7 +6,6 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
-using System.Web.ModelBinding;
 
 namespace FlagGeneration
 {
@@ -81,7 +80,7 @@ namespace FlagGeneration
                 float halfH = Math.Max(Math.Abs(minY), Math.Abs(maxY));
                 symbolCenter = Vector2.Zero;           // center stays fixed
                 float biggestHalfExtent = Math.Max(halfW, halfH);
-                // Program.DebugMessage("BiggestHalfExtent: " + biggestHalfExtent);
+                // Console.WriteLine("BiggestHalfExtent: " + biggestHalfExtent);
                 symbolSize = 2f * biggestHalfExtent;
             }
 
@@ -91,9 +90,9 @@ namespace FlagGeneration
             // Calculate absoulte world position center of generated coa
             Vector2 worldCenter = Position - symbolCenter * scaleFactor;
 
-            Program.DebugMessage("GENERATED COA: Depth: " + depth + ", Center: " + symbolCenter + ", Dimensions: " + minX + "/" + minY + " => " + maxX + "/" + maxY);
-            Program.DebugMessage("TargetSize: " + Size + ", GeneratedSize: " + symbolSize + " --> ScaleFactor: " + scaleFactor + ", realignCenter: " + realignCenter);
-            // foreach (Shape s in Shapes) Program.DebugMessage(s.ToString());
+            Console.WriteLine("GENERATED COA: Depth: " + depth + ", Center: " + symbolCenter + ", Dimensions: " + minX + "/" + minY + " => " + maxX + "/" + maxY);
+            Console.WriteLine("TargetSize: " + Size + ", GeneratedSize: " + symbolSize + " --> ScaleFactor: " + scaleFactor + ", realignCenter: " + realignCenter);
+            // foreach (Shape s in Shapes) Console.WriteLine(s.ToString());
             foreach (Shape s in Shapes.Where(x => !x.IsEmpty)) s.Draw(worldCenter, scaleFactor, PrimaryColor);
         }
 
@@ -110,7 +109,7 @@ namespace FlagGeneration
             ShapeType sourceType = sourceShapes[0].Type;
 
             Rule targetRule = GetRandomRule(R, sourceType);
-            // Program.DebugMessage("Rule chosen: " + targetRule.GetType().ToString() + ". Applied to Id " + sourceId);
+            // Console.WriteLine("Rule chosen: " + targetRule.GetType().ToString() + ". Applied to Id " + sourceId);
             targetRule.GenerateNewRandomValues(R);
             
             List<int> nextIds = new List<int>();
@@ -288,7 +287,7 @@ namespace FlagGeneration
                 float worldOuterRadius = OuterRadius * scaleFactor;
                 float worldInnerRadius = InnerRadius * scaleFactor;
                 float worldInnerOffset = InnerOffset * scaleFactor;
-                // Program.DebugMessage(worldOuterRadius.ToString() + " / " + worldInnerRadius.ToString() + " / " + worldInnerOffset.ToString());
+                // Console.WriteLine(worldOuterRadius.ToString() + " / " + worldInnerRadius.ToString() + " / " + worldInnerOffset.ToString());
                 Flag.DrawMoon(worldCenter, worldOuterRadius, worldInnerRadius, worldInnerOffset, Angle, color);
             }
         }
@@ -459,7 +458,7 @@ namespace FlagGeneration
 
                 float minInnerRadius = Math.Abs(OuterRadius - InnerOffset);
                 float maxInnerRadius = (InnerOffset + OuterRadius) * 0.95f;
-                // Program.DebugMessage("outerRadius: " + OuterRadius + ", innerOffset: " + InnerOffset + ", minInnerRadius: " + minInnerRadius + ", maxInnerRadius: " + maxInnerRadius);
+                // Console.WriteLine("outerRadius: " + OuterRadius + ", innerOffset: " + InnerOffset + ", minInnerRadius: " + minInnerRadius + ", maxInnerRadius: " + maxInnerRadius);
                 InnerRadius = R.Range(minInnerRadius, maxInnerRadius);
 
                 HasSymbolAtInnerCenter = R.NextDouble() < SYMBOL_AT_INNER_CENTER_CHANCE;
@@ -561,7 +560,7 @@ namespace FlagGeneration
                 ModOffsetMultiplier = R.Range(MOD_MIN_OFFSET_MULTIPLIER, MOD_MAX_OFFSET_MULTIPLIER);
                 ModAlternateId = R.Next(0, 2); // 0 or 1
 
-                // Program.DebugMessage("NumElements: " + NumElements + ", Chosen modifier: " + Mod.ToString() + ", KeepCenter: " + KeepCenter);
+                // Console.WriteLine("NumElements: " + NumElements + ", Chosen modifier: " + Mod.ToString() + ", KeepCenter: " + KeepCenter);
             }
 
             public override bool ForceRealignCenter => (Mod == Modifier.ReplaceOffsetFirst) || (Mod == Modifier.OffsetAlternate && NumElements == 2);

@@ -95,7 +95,7 @@ namespace FlagGeneration
             Colors = new List<Color>();
 
             MainPatternId mainPatternId = MainPatterns.GetWeightedRandomElement(R);
-            Program.DebugMessage("Chosen Main Pattern: " + mainPatternId.ToString());
+            Console.WriteLine("Chosen Main Pattern: " + mainPatternId.ToString());
             MainPattern = GetMainPatternFromId(mainPatternId);
             MainPattern.ApplyToWholeFlag();
         }
@@ -457,7 +457,7 @@ namespace FlagGeneration
         /// </summary>
         public void ApplyCoatOfArms()
         {
-            if(IsCoatOfArmsApplied) Program.DebugMessageWarn("Coat of Arms already applied to this flag.");
+            if(IsCoatOfArmsApplied) Console.WriteLine("Coat of Arms already applied to this flag.");
             CoatOfArms coa = GetRandomCoa();
             coa.Draw(this, CoatOfArmsPosition, CoatOfArmsSize, CoatOfArmsForbiddenColors);
             IsCoatOfArmsApplied = true;
