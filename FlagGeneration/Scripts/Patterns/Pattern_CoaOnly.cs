@@ -25,7 +25,7 @@ namespace FlagGeneration
             {Style.Diamond, 60 }
         };
 
-        private const float MIN_COA_SIZE_REL = 0.5f;
+        private const float PLAIN_COA_TOP_LEFT_CORNER_CHANCE = 0.2f; // chance that coa is draw in top left corner in plain style
 
         private const float MIN_FRAME_SIZE = 0.05f; // relative to flag height
         private const float MAX_FRAME_SIZE = 0.3f; // relative to flag height
@@ -49,7 +49,7 @@ namespace FlagGeneration
                     Flag.CoatOfArmsForbiddenColors = new List<Color>() { bgColor };
                     minCoaSizeRel = 0.6f;
                     maxCoaSizeRel = 0.95f;
-                    Flag.DrawRectangle(0, 0, AreaWidth, AreaHeight, bgColor);
+                    Flag.DrawRectangle(AreaX, AreaY, AreaWidth, AreaHeight, bgColor);
                     break;
 
                 case Style.Frame:
@@ -99,6 +99,20 @@ namespace FlagGeneration
             float minCoaSize = AreaHeight * minCoaSizeRel;
             float maxCoaSize = AreaHeight * maxCoaSizeRel;
             Flag.CoatOfArmsSize = R.Range(minCoaSize, maxCoaSize);
+
+            if (style == Style.Plain && R.Check(PLAIN_COA_TOP_LEFT_CORNER_CHANCE)) // Change position to top left corner
+            {
+                // Scale down a little
+                Flag.CoatOfArmsSize *= R.Range(0.5f, 0.7f);
+
+                float minMargin = AreaHeight * 0.01f;
+                float maxMargin = AreaHeight * 0.12f;
+                float maxMarginByCoaSize = AreaHeight - 2 * minMargin - Flag.CoatOfArmsSize;
+                maxMargin = Math.Min(maxMargin, maxMarginByCoaSize);
+                float margin = R.Range(minMargin, maxMargin);
+
+                Flag.CoatOfArmsPosition = new Vector2(margin + Flag.CoatOfArmsSize / 2, margin + Flag.CoatOfArmsSize / 2);
+            }
 
             Flag.ApplyCoatOfArms();
         }

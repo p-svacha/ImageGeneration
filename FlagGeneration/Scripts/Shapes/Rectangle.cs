@@ -153,7 +153,10 @@ namespace FlagGeneration
         {
             Pattern_Cross cross = new Pattern_Cross(Flag);
             cross.SetAsSimpleVersion(RectangleColor);
+
+            SvgGroup g = Flag.BeginClippedGroupAbove(SvgRect);
             cross.ApplyToRect(X, Y, Width, Height);
+            Flag.PopTarget();
         }
     }
 }

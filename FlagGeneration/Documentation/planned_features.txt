@@ -1,4 +1,2 @@
-- coa only china/udssr style top left
 - throw out complex and assymetrical prefab coa's and new ones that are simple and symmetrical
 - fix generated coa size (often too small)
-- fix diagonal cross pattern in top left rect overlay goes over overlay (mask?)

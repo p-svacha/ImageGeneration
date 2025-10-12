@@ -45,9 +45,10 @@ namespace FlagGeneration
             prefab.Stroke = colServ;
             foreach (SvgElement elem in prefab.Children) FillElement(elem, colServ);
 
-            Program.DebugMessage("Chose prefab svg: " + chosenPath);
+            Program.DebugMessage("Chose prefab svg: " + Path.GetFileName(chosenPath));
 
             Flag.DrawSvgPrefab(prefab);
+            
         }
 
         private void FillElement(SvgElement elem, SvgColourServer c)

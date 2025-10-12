@@ -6,13 +6,13 @@
   - Expanded framework so color types now support multiple shades of that color
     - Added color shade variants for various colors
   - Added a small chance for a full random color to be used in a flag
-- Improved cross pattern
+- Improved Cross pattern
   - Straight and diagonal lines can now have different attributes from each other regarding style, colors, width and line modifier
   - Added new line styles Parallel2 and Parallel3
   - Allowed more color variety for all elements
   - More variety in draw order of different elements 
   - Big reword of pattern architecture
-- Improved stripes pattern
+- Improved Stripes pattern
   - There are now different options of which stripe is considered the main stripe (first / center / last)
   - There is now variety on which location content (symbols, coat of arms) is drawn (main stripe / center)
   - When a wide stripe is used, the size of the other stripes may now be randomized
@@ -23,8 +23,10 @@
     - Simplified version of cross pattern may appear on overlay
   - Improved variety of left triangle variety
     - Inner triangle is now more common and can appear in South African variety (additional to Timor-Leste variety)
-- Improved checkers pattern
+- Improved Checkers pattern
   - Added new circular pattern with many variations
+- Improved CoaOnly pattern
+  - Coat of arms can now appear in top left corner instead of center
 - Added option to run program with debug messages (5th arg = "debug")
 - Lots of code refactoring and cleanup
 

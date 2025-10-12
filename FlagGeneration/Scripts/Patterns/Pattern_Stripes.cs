@@ -246,9 +246,9 @@ namespace FlagGeneration
                         {
                             if (mainStripeSize > avgOtherStripeSize) mainStripeSize += WIDE_MAIN_STRIPE_MIN_DIFFERENCE / 2;
                             else mainStripeSize -= WIDE_MAIN_STRIPE_MIN_DIFFERENCE / 2;
-
-                            avgOtherStripeSize = (1f - mainStripeSize) / (NumStripes - 1); // recalculate
                         }
+
+                        avgOtherStripeSize = (1f - mainStripeSize) / (NumStripes - 1); // recalculate since mainStripeSize may have changed
 
                         StripeSizesRel[0] = mainStripeSize;
 
@@ -271,9 +271,9 @@ namespace FlagGeneration
                         {
                             if (mainStripeSize > avgOtherStripeSize) mainStripeSize += WIDE_MAIN_STRIPE_MIN_DIFFERENCE / 2;
                             else mainStripeSize -= WIDE_MAIN_STRIPE_MIN_DIFFERENCE / 2;
-
-                            avgOtherStripeSize = (1f - mainStripeSize) / (NumStripes - 1); // recalculate
                         }
+
+                        avgOtherStripeSize = (1f - mainStripeSize) / (NumStripes - 1); // recalculate since mainStripeSize may have changed
 
                         StripeSizesRel[NumStripes - 1] = mainStripeSize;
 
@@ -303,18 +303,20 @@ namespace FlagGeneration
                 StripeSizesAbs[i] = StripeSizesRel[i] * (StripeDirection == StripeDirectionType.Horizontal ? AreaHeight : AreaWidth);
             }
 
+            Program.DebugMessage("Stripe sizes: Rel: " + StripeSizesRel.ToList().DebugList() + ", Abs: " + StripeSizesAbs.ToList().DebugList());
+
             // Draw stripes
             float curRel = 0;
             for(int i = 0; i < NumStripes; i++)
             {
                 float stripeSize = StripeSizesRel[i];
-                
-                Flag.DrawRectangle(
-                    StripeDirection == StripeDirectionType.Horizontal ? 0 : curRel * AreaWidth,
-                    StripeDirection == StripeDirectionType.Horizontal ? curRel * AreaHeight : 0,
-                    StripeDirection == StripeDirectionType.Horizontal ? AreaWidth : AreaWidth * stripeSize,
-                    StripeDirection == StripeDirectionType.Horizontal ? AreaHeight * stripeSize : AreaHeight,
-                    StripeColors[i]);
+
+                float x = StripeDirection == StripeDirectionType.Horizontal ? AreaX : curRel * AreaWidth;
+                float y = StripeDirection == StripeDirectionType.Horizontal ? curRel * AreaHeight : AreaY;
+                float w = StripeDirection == StripeDirectionType.Horizontal ? AreaWidth : AreaWidth * stripeSize;
+                float h = StripeDirection == StripeDirectionType.Horizontal ? AreaHeight * stripeSize : AreaHeight;
+
+                Flag.DrawRectangle(x, y, w, h, StripeColors[i]);
                 curRel += stripeSize;
             }
 

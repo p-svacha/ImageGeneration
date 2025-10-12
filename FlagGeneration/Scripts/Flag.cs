@@ -28,6 +28,10 @@ namespace FlagGeneration
         public int Height { get; private set; }
         public Vector2 Center { get; private set; }
 
+        // Render stack
+        private SvgDefinitionList Defs;
+        private Stack<SvgElement> TargetStack;
+
         // Colors
         private List<Color> Colors = new List<Color>();
 
@@ -44,8 +48,8 @@ namespace FlagGeneration
         private Dictionary<MainPatternId, int> MainPatterns = new Dictionary<MainPatternId, int>() // New patterns also need to be handled in GetMainPatternFromId()
         {
             { MainPatternId.Stripes, 100 },
-            { MainPatternId.CoaOnly, 55 },
-            { MainPatternId.Diagonal, 15 },
+            { MainPatternId.CoaOnly, 55000 },
+            { MainPatternId.Diagonal, 12 },
             { MainPatternId.Cross, 70 },
             { MainPatternId.ScatteredStripesAndSymbols, 35 },
             { MainPatternId.Checkers, 45 },
@@ -81,6 +85,12 @@ namespace FlagGeneration
             Width = width;
             Height = height;
             Center = new Vector2(Width / 2f, Height / 2f);
+
+            TargetStack = new Stack<SvgElement>();
+            TargetStack.Push(svg); // root
+
+            Defs = new SvgDefinitionList();
+            svg.Children.Add(Defs);
 
             Colors = new List<Color>();
 
@@ -119,6 +129,14 @@ namespace FlagGeneration
 
         #region Draw
 
+        public void PushTarget(SvgElement container) => TargetStack.Push(container);
+
+        public SvgElement PopTarget()
+        {
+            if (TargetStack.Count > 1) TargetStack.Pop();
+            return TargetStack.Peek();
+        }
+
         /// <summary>
         /// Draws a rectangle on the flag and returns it as an object that provides some additional functionality.
         /// </summary>
@@ -133,7 +151,7 @@ namespace FlagGeneration
                 Height = height,
                 Fill = new SvgColourServer(c)
             };
-            Svg.Children.Add(svgRectangle);
+            TargetStack.Peek().Children.Add(svgRectangle);
             return new Rectangle(this, svgRectangle, startX, startY, width, height, c);
         }
 
@@ -153,7 +171,7 @@ namespace FlagGeneration
                 Fill = new SvgColourServer(c),
                 StrokeWidth = 0
             };
-            Svg.Children.Add(SvgPolygon);
+            TargetStack.Peek().Children.Add(SvgPolygon);
         }
 
         public void DrawCircle(Vector2 center, float radius, Color c)
@@ -166,7 +184,7 @@ namespace FlagGeneration
                 Radius = radius,
                 Fill = new SvgColourServer(c)
             };
-            Svg.Children.Add(SvgCircle);
+            TargetStack.Peek().Children.Add(SvgCircle);
         }
 
         public void DrawMoon(Vector2 position, float outerRadius, float innerRadius, float innerOffset, float angle, Color c)
@@ -198,7 +216,7 @@ namespace FlagGeneration
             SvgArcSegment innerArc = new SvgArcSegment(endPoint, innerRadius, innerRadius, 0, SvgArcSize.Small, SvgArcSweep.Positive, startPoint);
             svgPath.PathData.Add(innerArc);
 
-            Svg.Children.Add(svgPath);
+            TargetStack.Peek().Children.Add(svgPath);
         }
 
         public void DrawStar(Vector2 position, int numCorners, float angle, float outerRadius, float innerRadius, Color c)
@@ -230,7 +248,71 @@ namespace FlagGeneration
 
         public void DrawSvgPrefab(SvgDocument prefab)
         {
-            Svg.Children.Add(prefab);
+            TargetStack.Peek().Children.Add(prefab);
+        }
+
+        /// <summary>
+        /// Call this to start drawing things that is clipped within the bounds of the given rectangle.
+        /// <br/>When done drawing stuff in the rectangle, call Flag.PopTarget().
+        /// </summary>
+        /// <param name="anchorRect">
+        /// The rectangle that defines both the clipping region and the insertion position in the parent.
+        /// Must already be part of the document tree.
+        /// </param>
+        /// </exception>
+        public SvgGroup BeginClippedGroupAbove(SvgRectangle anchorRect)
+        {
+            // Define <clipPath id="..."> in <defs>
+            var clip = new SvgClipPath { ID = $"clip_{Guid.NewGuid():N}" };
+            var clipRect = new SvgRectangle
+            {
+                X = anchorRect.X,
+                Y = anchorRect.Y,
+                Width = anchorRect.Width,
+                Height = anchorRect.Height
+            };
+            clip.Children.Add(clipRect);
+            Defs.Children.Add(clip);
+
+            // Create a group that references the clip with url(#id)
+            var g = new SvgGroup
+            {
+                ClipPath = new Uri($"url(#{clip.ID})", UriKind.Relative) // Svg.NET 3.1 expects Uri
+            };
+
+            // Insert immediately AFTER the rect (z-order: above rect, below later content)
+            var parent = anchorRect.Parent as SvgElement;
+            InsertAfter(parent, anchorRect, g);
+
+            // Push new group as latest target on stack
+            PushTarget(g);
+
+            return g;
+        }
+
+        /// <summary>
+        /// Inserts an SVG node immediately after another node within the same parent element.
+        /// <br/>If the reference node is not found or is the last child, the new node is appended at the end instead.
+        /// </summary>
+        private void InsertAfter(SvgElement parent, SvgElement after, SvgElement node)
+        {
+            if (parent == null)
+                throw new InvalidOperationException("Anchor element has no parent; cannot insert.");
+
+            var children = parent.Children;
+
+            // Try to find anchor index (reference equality)
+            int idx = children.IndexOf(after);
+
+            // If not found, or anchor is the last child, just Add at the end
+            if (idx < 0 || idx + 1 >= children.Count)
+            {
+                children.Add(node);
+                return;
+            }
+
+            // Otherwise, insert right after the anchor
+            children.Insert(idx + 1, node);
         }
 
         #endregion
