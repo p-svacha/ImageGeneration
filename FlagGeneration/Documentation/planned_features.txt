@@ -1,4 +1,4 @@
-- In stripes pattern, allow first or last stripe to be "main/wide" stripe
-	- this should be possible in all configurations
-	- then apply standard wide striple logic (coa (with offset), symbol line, randomized other stripe lines, etc.)
-	- still allow small chance of coa appearing in middle
+- coa only china/udssr style top left
+- throw out complex and assymetrical prefab coa's and new ones that are simple and symmetrical
+- fix generated coa size (often too small)
+- fix diagonal cross pattern in top left rect overlay goes over overlay (mask?)

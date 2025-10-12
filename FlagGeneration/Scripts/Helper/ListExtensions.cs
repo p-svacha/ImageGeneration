@@ -88,18 +88,22 @@ public static class ListExtensions
     /// </summary>
     /// <typeparam name="T">The type of the elements in the list.</typeparam>
     /// <param name="list">The list whose contents will be represented.</param>
-    /// <param name="prefix">An optional prefix to prepend to each entry.</param>
-    /// <param name="includeIndex">If true, includes the element's index in the output.</param>
+    /// <param name="prefix">An optional prefix to prepend to each entry (ignored in one-line mode).</param>
+    /// <param name="includeIndex">If true, includes the element's index in the output (ignored in one-line mode).</param>
+    /// <param name="oneline">If true, prints all elements on a single line in the form {a,b,c}.</param>
     /// <returns>
-    /// A single string with each element on its own line, prefixed and/or indexed as specified.
+    /// A string representation of the list, either multiline or one-line depending on parameters.
     /// </returns>
     /// <exception cref="ArgumentNullException">Thrown if the list is null.</exception>
-    public static string DebugList<T>(this List<T> list, string prefix = "", bool includeIndex = false)
+    public static string DebugList<T>(this List<T> list, string prefix = "", bool includeIndex = false, bool oneline = true)
     {
         if (list == null)
             throw new ArgumentNullException(nameof(list), "The list cannot be null.");
 
-        var sb = new StringBuilder();
+        if (oneline)
+            return "{" + string.Join(",", list) + "}";
+
+        StringBuilder sb = new StringBuilder();
         for (int i = 0; i < list.Count; i++)
         {
             if (includeIndex)

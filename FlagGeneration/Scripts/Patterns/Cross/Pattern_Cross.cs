@@ -436,6 +436,7 @@ namespace FlagGeneration
                 Symbol symbol = Flag.GetRandomSymbol();
 
                 Color symbolColor = Flag.GetRandomColor(ActiveBackgroundColors);
+                Color symbolColor2 = Flag.GetRandomColor(symbolColor);
 
                 float symbolMaxSize = AreaHeight * 0.5f - DiagonalCrossAttributes.Thickness * 0.8f;
                 float symbolMinSize = symbolMaxSize * 0.5f;
@@ -444,8 +445,8 @@ namespace FlagGeneration
                 float top = (AreaHeight / 2 - DiagonalCrossAttributes.Thickness * 0.9f) / 2;
                 float bottom = AreaHeight - (AreaHeight / 2 - DiagonalCrossAttributes.Thickness * 0.9f) / 2;
 
-                symbol.Draw(new Vector2(AreaCenter.X, top), symbolSize, 0f, symbolColor);
-                symbol.Draw(new Vector2(AreaCenter.X, bottom), symbolSize, 0f, symbolColor);
+                symbol.Draw(new Vector2(AreaCenter.X, top), symbolSize, 0f, symbolColor, symbolColor2);
+                symbol.Draw(new Vector2(AreaCenter.X, bottom), symbolSize, 0f, symbolColor, symbolColor2);
             }
         }
         private void DrawScotlandPlusVertical()
@@ -469,6 +470,7 @@ namespace FlagGeneration
                 Symbol symbol = Flag.GetRandomSymbol();
 
                 Color symbolColor = Flag.GetRandomColor(ActiveBackgroundColors);
+                Color symbolColor2 = Flag.GetRandomColor(symbolColor);
 
                 float symbolMaxSize = AreaHeight * 0.5f - DiagonalCrossAttributes.Thickness * 0.8f;
                 float symbolMinSize = symbolMaxSize * 0.5f;
@@ -477,8 +479,8 @@ namespace FlagGeneration
                 float left = (AreaWidth / 2 - DiagonalCrossAttributes.Thickness * 1.5f) / 2;
                 float right = AreaWidth - ((AreaWidth / 2 - DiagonalCrossAttributes.Thickness * 1.5f) / 2);
 
-                symbol.Draw(new Vector2(left, AreaCenter.Y), symbolSize, 0f, symbolColor);
-                symbol.Draw(new Vector2(right, AreaCenter.Y), symbolSize, 0f, symbolColor);
+                symbol.Draw(new Vector2(left, AreaCenter.Y), symbolSize, 0f, symbolColor, symbolColor2);
+                symbol.Draw(new Vector2(right, AreaCenter.Y), symbolSize, 0f, symbolColor, symbolColor2);
             }
         }
         private void DrawVerticalStripe()

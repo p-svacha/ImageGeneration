@@ -134,7 +134,7 @@ namespace FlagGeneration
                 Fill = new SvgColourServer(c)
             };
             Svg.Children.Add(svgRectangle);
-            return new Rectangle(this, startX, startY, width, height, c);
+            return new Rectangle(this, svgRectangle, startX, startY, width, height, c);
         }
 
         public void DrawPolygon(Vector2[] vertices, Color c)

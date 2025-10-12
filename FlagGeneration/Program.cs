@@ -37,7 +37,7 @@ namespace FlagGeneration
         {
             Random seedRng = new Random();
 
-            if(args.Length != 4 && args[4] != "debug") throw new Exception("Invalid parameters.\nThe program must be run with 4 parameters: TargetDirectory, s/m (s for single flag with specified seed, m for multiple random flags), int (seed for single flag, amount for multiple flags), svg/png (format)");
+            if (args.Length < 4 || (args.Length > 4 && args[4] != "debug")) throw new Exception("Invalid parameters.\nThe program must be run with 4 parameters: TargetDirectory, s/m (s for single flag with specified seed, m for multiple random flags), int (seed for single flag, amount for multiple flags), svg/png (format)");
 
             Args0_Path = args[0];
             if (!Directory.Exists(Args0_Path)) throw new Exception("Directory " + Args0_Path + " not found.");

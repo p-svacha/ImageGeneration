@@ -17,6 +17,8 @@ namespace FlagGeneration
         private Flag Flag;
         private Random R => Flag.R;
 
+        private SvgRectangle SvgRect;
+
         public float X;
         public float Y;
         public float Width;
@@ -39,9 +41,10 @@ namespace FlagGeneration
         private const float MIN_SYMBOL_SIZE = FlagGenerator.FLAG_HEIGHT * 0.05f;
         private const float SYMBOL_OFFSET_CHANCE = 0.3f; // % chance that every 2nd row or col in the symbol grid has a half offset
 
-        public Rectangle(Flag flag, float x, float y, float width, float height, Color color)
+        public Rectangle(Flag flag, SvgRectangle svgRect, float x, float y, float width, float height, Color color)
         {
             Flag = flag;
+            SvgRect = svgRect;
 
             X = x;
             Y = y;

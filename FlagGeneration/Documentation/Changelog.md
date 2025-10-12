@@ -13,12 +13,16 @@
   - More variety in draw order of different elements 
   - Big reword of pattern architecture
 - Improved stripes pattern
-  - When a wide stripe is used, the size of the other stripes may now be randomized (with limits)
-  - When a wide stripe is used with a coat of arms, the coat of arms may now be offset from the center (with limits)
-  - When a wide stripe is used with a coat of arms, there is now a chance that the coat of arms covers m
+  - There are now different options of which stripe is considered the main stripe (first / center / last)
+  - There is now variety on which location content (symbols, coat of arms) is drawn (main stripe / center)
+  - When a wide stripe is used, the size of the other stripes may now be randomized
+  - When a wide stripe is used with a coat of arms, the coat of arms may now be offset from the center
+  - There is now a chance that a coat of arms covers multiple stripes
   - Improved variety of top left rect overlay
     - Symbol grids can now have alternating offsets
     - Simplified version of cross pattern may appear on overlay
+  - Improved variety of left triangle variety
+    - Inner triangle is now more common and can appear in South African variety (additional to Timor-Leste variety)
 - Improved checkers pattern
   - Added new circular pattern with many variations
 - Added option to run program with debug messages (5th arg = "debug")
