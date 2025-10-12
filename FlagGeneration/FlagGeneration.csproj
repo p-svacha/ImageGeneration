@@ -73,9 +73,12 @@
     <Compile Include="Scripts\CoatOfArms\Coa_Framed.cs" />
     <Compile Include="Scripts\CoatOfArms\Coa_SingleSymbol.cs" />
     <Compile Include="Scripts\CoatOfArms\Coa_Prefab.cs" />
+    <Compile Include="Scripts\Color\ColorDef.cs" />
+    <Compile Include="Scripts\Color\ColorId.cs" />
     <Compile Include="Scripts\Flag.cs" />
     <Compile Include="Scripts\Helper\DictionaryExtensions.cs" />
     <Compile Include="Scripts\Helper\Helper.cs" />
+    <Compile Include="Scripts\Helper\ListExtensions.cs" />
     <Compile Include="Scripts\Helper\RandomExtensions.cs" />
     <Compile Include="Scripts\Patterns\Cross\CrossLineAttributes.cs" />
     <Compile Include="Scripts\Patterns\Cross\CrossElement.cs" />
@@ -124,7 +127,8 @@
     </BootstrapperPackage>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Documentation\Changelong.md" />
+    <None Include="Documentation\Changelog.md" />
+    <Content Include="Documentation\planned_features.txt" />
     <Content Include="Resources\CoatOfArms\**\*.svg">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

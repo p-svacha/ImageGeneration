@@ -282,12 +282,12 @@ namespace FlagGeneration
                 return ColorManager.GetRandomColor(forbiddenWithFlagColors);
             }
 
-            // Return an existing, non-forbidden color
+            // Return a random existing, non-forbidden color
             else
             {
                 List<Color> candidates = new List<Color>();
                 foreach (Color c in usedColors.Where(c => !forbiddenColors.Contains(c))) candidates.Add(c);
-                return ColorManager.GetRandomColorFromCandidates(candidates);
+                return candidates.RandomElement(R);
             }
         }
 

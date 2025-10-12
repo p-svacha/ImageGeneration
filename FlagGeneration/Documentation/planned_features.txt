@@ -1,0 +1,4 @@
+- In stripes pattern, allow first or last stripe to be "main/wide" stripe
+	- this should be possible in all configurations
+	- then apply standard wide striple logic (coa (with offset), symbol line, randomized other stripe lines, etc.)
+	- still allow small chance of coa appearing in middle

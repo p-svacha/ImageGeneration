@@ -143,7 +143,7 @@ namespace FlagGeneration
             {
                 for (int i = 0; i < NumStripes; i++)
                 {
-                    if (i < (NumStripes + 1) / 2) StripeColors[i] = Flag.GetRandomColor(StripeColors.Where(x => x != null).ToList());
+                    if (i < (NumStripes + 1) / 2) StripeColors[i] = Flag.GetRandomColor(StripeColors.Where(x => !x.IsEmpty).ToList());
                     else StripeColors[i] = StripeColors[NumStripes - 1 - i];
                 }
             }
@@ -151,7 +151,7 @@ namespace FlagGeneration
             {
                 for (int i = 0; i < NumStripes; i++)
                 {
-                    StripeColors[i] = Flag.GetRandomColor(StripeColors.Where(x => x != null).ToList());
+                    StripeColors[i] = Flag.GetRandomColor(StripeColors.Where(x => !x.IsEmpty).ToList());
                 }
             }
             else throw new Exception("StripeColorScheme not handled");

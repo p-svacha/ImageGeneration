@@ -11,70 +11,176 @@ namespace FlagGeneration
     {
         private Random R;
 
+        private const int MINOR_COLORS_PROBABILITY = 18;
+        private const int FULL_RANDOM_COLOR_PROBABILITY = 9;
+
         public ColorManager(Random r)
         {
             R = r;
+            ResolveColors();
         }
 
-        private Dictionary<Color, int> Colors = new Dictionary<Color, int>
+        private List<ColorDef> ColorDefs = new List<ColorDef>()
         {
-            {Color.FromArgb(199,4,44),      100}, // Red
-            {Color.FromArgb(255,255,255),   90}, // White
-            {Color.FromArgb(0,85,164),      80}, // Blue
-            {Color.FromArgb(0,140,69),      70}, // Green
-            {Color.FromArgb(255,205,0),     70}, // Yellow
-            {Color.FromArgb(0,0,0),         70}, // Black
+            new ColorDef()
+            {
+                Id = ColorId.Red,
+                Probability = 100,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(199,4,44),
+                    Color.FromArgb(238,21,31),
+                }
+            },
+            new ColorDef()
+            {
+                Id = ColorId.White,
+                Probability = 90,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(255,255,255),
+                }
+            },
+            new ColorDef()
+            {
+                Id = ColorId.Blue,
+                Probability = 80,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(0,85,164),
+                    Color.FromArgb(0,77,163),
+                }
+            },
+            new ColorDef()
+            {
+                Id = ColorId.Green,
+                Probability = 70,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(0,140,69),
+                }
+            },
+            new ColorDef()
+            {
+                Id = ColorId.Yellow,
+                Probability = 70,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(255,205,0),
+                    Color.FromArgb(255,222,0),
+                }
+            },
+            new ColorDef()
+            {
+                Id = ColorId.Black,
+                Probability = 70,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(0,0,0),
+                }
+            },
+            new ColorDef()
+            {
+                Id = ColorId.LightBlue,
+                Probability = MINOR_COLORS_PROBABILITY,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(117,170,219),
+                }
+            },
 
-            {Color.FromArgb(117,170,219),   20}, // Light Blue
-            {Color.FromArgb(235,116,0),     20}, // Orange
-            {Color.FromArgb(0,83,78),       20}, // Jungle Green
-            {Color.FromArgb(247,168,184),   20}, // Pink
-            {Color.FromArgb(104,1,1),       20}, // Dark Red
-            {Color.FromArgb(6,0,106),       20}, // Navy Blue
+            new ColorDef()
+            {
+                Id = ColorId.Orange,
+                Probability = MINOR_COLORS_PROBABILITY,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(235,116,0),
+                }
+            },
+
+            new ColorDef()
+            {
+                Id = ColorId.JungleGreen,
+                Probability = MINOR_COLORS_PROBABILITY,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(0,83,78),
+                }
+            },
+
+            new ColorDef()
+            {
+                Id = ColorId.Pink,
+                Probability = MINOR_COLORS_PROBABILITY,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(247,168,184),
+                }
+            },
+
+            new ColorDef()
+            {
+                Id = ColorId.DarkRed,
+                Probability = MINOR_COLORS_PROBABILITY,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(104,1,1),
+                }
+            },
+
+            new ColorDef()
+            {
+                Id = ColorId.NavyBlue,
+                Probability = MINOR_COLORS_PROBABILITY,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(6,0,106),
+                }
+            },
         };
+        private Dictionary<ColorId, Color> Colors;
+        private Dictionary<Color, ColorId> ColorIdsByColor;
+        private Dictionary<ColorId, int> ColorProbabilities;
 
+        /// <summary>
+        /// Resolves each ColorId to rbg values and creates the probability table. Should be called once at the start of each flag generation.
+        /// </summary>
+        private void ResolveColors()
+        {
+            Colors = new Dictionary<ColorId, Color>();
+            ColorIdsByColor = new Dictionary<Color, ColorId>();
+            ColorProbabilities = new Dictionary<ColorId, int>();
+
+            foreach (ColorDef def in ColorDefs)
+            {
+                Color resolvedColor = def.Shades.RandomElement(R);
+                Colors.Add(def.Id, resolvedColor);
+                ColorIdsByColor.Add(resolvedColor, def.Id);
+                ColorProbabilities.Add(def.Id, def.Probability);
+            }
+
+            // Full random color
+            Color fullRandomColor = Color.FromArgb(R.Next(0, 256), R.Next(0, 256), R.Next(0, 256));
+            Colors.Add(ColorId.FullRandom, fullRandomColor);
+            ColorIdsByColor.Add(fullRandomColor, ColorId.FullRandom);
+            ColorProbabilities.Add(ColorId.FullRandom, FULL_RANDOM_COLOR_PROBABILITY);
+        }
+
+        /// <summary>
+        /// Returns any random color that is not forbidden, weighted by color probabilities.
+        /// </summary>
         public Color GetRandomColor(List<Color> excludedColors = null)
         {
             if (excludedColors == null) excludedColors = new List<Color>();
-            Dictionary<Color, int> colorCandidates = Colors.Where(x => !excludedColors.Contains(x.Key)).ToDictionary(x => x.Key, y => y.Value);
+            excludedColors = excludedColors.Where(x => !x.IsEmpty).ToList();
+            List<ColorId> excludedIds = excludedColors.Select(c => ColorIdsByColor[c]).ToList();
 
-            return colorCandidates.GetWeightedRandomElement(R);
-        }
+            Dictionary<ColorId, int> colorCandidates = ColorProbabilities.Where(x => !excludedIds.Contains(x.Key)).ToDictionary(x => x.Key, y => y.Value);
+            ColorId chosenId = colorCandidates.GetWeightedRandomElement(R);
+            if (chosenId == ColorId.FullRandom) Program.DebugMessage("USING FULL RANDOM COLOR");
 
-        public Color GetRandomColor(params Color[] excludedColors)
-        {
-            return GetRandomColor(excludedColors.ToList());
-        }
-
-        public Color GetRandomColorFromCandidates(List<Color> candidates)
-        {
-            if (candidates.Count == 0) throw new Exception("candidates must have elements.");
-            if (candidates.Count == 1) return candidates[0];
-
-            Dictionary<Color, int> colorCandidates = Colors.Where(x => candidates.Contains(x.Key)).ToDictionary(x => x.Key, y => y.Value);
-            return colorCandidates.GetWeightedRandomElement(R);
-        }
-
-        /// <summary>
-        /// Returns a list of x colors without duplicates.
-        /// </summary>
-        public List<Color> GetRandomColors(int amount)
-        {
-            List<Color> colors = new List<Color>();
-            for (int i = 0; i < amount; i++) colors.Add(GetRandomColor(colors));
-            return colors;
-        }
-
-        /// <summary>
-        /// Returns a secondary color (usually for a framed symbol or coa). It will be unlike the primary color and have a good chance to be a color that is already used in flagColors, but in can also be a random one.
-        /// </summary>
-        public Color GetSecondaryColor(Color primaryColor, List<Color> flagColors)
-        {
-            List<Color> candidateColors = new List<Color>();
-            candidateColors.AddRange(flagColors);
-            if (candidateColors.Contains(primaryColor)) candidateColors.Remove(primaryColor);
-            candidateColors.Add(GetRandomColor(candidateColors));
-            return candidateColors[R.Next(0, candidateColors.Count)];
+            return Colors[chosenId];
         }
     }
 }

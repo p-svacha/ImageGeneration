@@ -1,8 +1,11 @@
 # Changelog
 
-## v1.1.0 ????-??-??
+## v1.1.0 (????-??-??)
 - Reworked color handling
-  - Colors that now more consistently be reused, so flags with a big amount of different colors should be less common (still possible)
+  - Colors will now more consistently be reused, so flags with a big amount of different colors should be less common (still possible)
+  - Expanded framework so color types now support multiple shades of that color
+    - Added color shade variants for various colors
+  - Added a small chance for a full random color to be used in a flag
 - Improved cross pattern
   - Straight and diagonal lines can now have different attributes from each other regarding style, colors, width and line modifier
   - Added new line styles Parallel2 and Parallel3
@@ -21,19 +24,19 @@
 - Added option to run program with debug messages (5th arg = "debug")
 - Lots of code refactoring and cleanup
 
-## v1.0.4 2025-10-09
+## v1.0.4 (2025-10-09)
 - Add MIT license to repo and release
 - Add instructions to repo and release
 
-## v1.0.3 2025-10-09
+## v1.0.3 (2025-10-09)
 - Fix bug that prevented variety when generating multiple flags
 - Randomization code cleanup
 
-## v1.0.2 2025-10-09
+## v1.0.2 (2025-10-09)
 - Directory with prefab svg's is now included in the release, allowing them to be customizable
 
-## v1.0.1 2025-10-09
+## v1.0.1 (2025-10-09)
 - Fix prefab svg's can't be loaded in release
 
-## v1.0.0 2025-10-08 
+## v1.0.0 (2025-10-08)
 - Initial release
