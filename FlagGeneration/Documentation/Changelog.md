@@ -6,6 +6,9 @@
   - Expanded framework so color types now support multiple shades of that color
     - Added color shade variants for various colors
   - Added a small chance for a full random color to be used in a flag
+- Improved procedurally generated coat of arms
+  - Fixed bug that caused the generated coat of arms to be way too small sometimes
+  - Increased commonness of procedurally generated coat of arms
 - Improved Cross pattern
   - Straight and diagonal lines can now have different attributes from each other regarding style, colors, width and line modifier
   - Added new line styles Parallel2 and Parallel3

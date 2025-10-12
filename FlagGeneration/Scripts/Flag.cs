@@ -48,7 +48,7 @@ namespace FlagGeneration
         private Dictionary<MainPatternId, int> MainPatterns = new Dictionary<MainPatternId, int>() // New patterns also need to be handled in GetMainPatternFromId()
         {
             { MainPatternId.Stripes, 100 },
-            { MainPatternId.CoaOnly, 55000 },
+            { MainPatternId.CoaOnly, 55 },
             { MainPatternId.Diagonal, 12 },
             { MainPatternId.Cross, 70 },
             { MainPatternId.ScatteredStripesAndSymbols, 35 },
@@ -62,7 +62,7 @@ namespace FlagGeneration
             { new Coa_SingleSymbol(), 100 },
             { new Coa_Framed(), 50 },
             { new Coa_SymbolCircle(), 60 },
-            { new Coa_GeneratedSymbol(), 30 }
+            { new Coa_GeneratedSymbol(), 50 }
         };
         protected Dictionary<SymbolId, int> Symbols = new Dictionary<SymbolId, int>() // New symbols also have to be handled in GetSymbolFromId()
         {

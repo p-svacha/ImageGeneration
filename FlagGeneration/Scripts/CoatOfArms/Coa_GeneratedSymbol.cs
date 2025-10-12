@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
+using System.Web.ModelBinding;
 
 namespace FlagGeneration
 {
@@ -53,16 +54,28 @@ namespace FlagGeneration
                 counter++;
             }
 
-            float symbolMinX = Shapes.Where(x => !x.IsEmpty).Min(x => x.Position.X - x.Dimensions.X / 2);
-            float symbolMaxX = Shapes.Where(x => !x.IsEmpty).Max(x => x.Position.X + x.Dimensions.X / 2);
-            float symbolMinY = Shapes.Where(x => !x.IsEmpty).Min(x => x.Position.Y - x.Dimensions.Y / 2);
-            float symbolMaxY = Shapes.Where(x => !x.IsEmpty).Max(x => x.Position.Y + x.Dimensions.Y / 2);
-            float symbolSize = Math.Max(symbolMaxX - symbolMinX, symbolMaxY - symbolMinY);
-            float scaleFactor = Size / symbolSize;
-            Vector2 symbolCenter = new Vector2((symbolMinX + symbolMaxX) / 2, (symbolMinY + symbolMaxY) / 2);
+            // Compute bounding box in local generation space
+            float symbolMinX = Shapes.Where(x => !x.IsEmpty).Min(x => x.Position.X - x.Dimensions.X / 2f);
+            float symbolMaxX = Shapes.Where(x => !x.IsEmpty).Max(x => x.Position.X + x.Dimensions.X / 2f);
+            float symbolMinY = Shapes.Where(x => !x.IsEmpty).Min(x => x.Position.Y - x.Dimensions.Y / 2f);
+            float symbolMaxY = Shapes.Where(x => !x.IsEmpty).Max(x => x.Position.Y + x.Dimensions.Y / 2f);
 
-            // Console.WriteLine("Depth: " + depth + ", Center: " + symbolCenter + ", Dimensions: " + symbolMinX + "/" + symbolMinY + " => " + symbolMaxX + "/" + symbolMaxY + ": " + symbolSize);
-            foreach (Shape s in Shapes.Where(x => !x.IsEmpty)) s.Draw(Position - (symbolCenter * scaleFactor / 2), scaleFactor, PrimaryColor);
+            // Calculate where the center point lies of the generated coa in generaion space
+            Vector2 symbolCenter = new Vector2((symbolMinX + symbolMaxX) / 2f, (symbolMinY + symbolMaxY) / 2f);
+
+            // Calculate final size of generated coa in generation space
+            float symbolSize = Math.Max(symbolMaxX - symbolMinX, symbolMaxY - symbolMinY);
+
+            // Translate into target size and calculate world center position
+            float scaleFactor = Size / symbolSize;
+
+            // Calculate absoulte world position center of generated coa
+            Vector2 worldCenter = Position - (symbolCenter * scaleFactor);
+
+            Program.DebugMessage("GENERATED COA: Depth: " + depth + ", Center: " + symbolCenter + ", Dimensions: " + symbolMinX + "/" + symbolMinY + " => " + symbolMaxX + "/" + symbolMaxY + ": Resulting size: " + symbolSize + ", ScaleFactor: " + scaleFactor);
+            Program.DebugMessage("TargetSize: " + Size + ", GeneratedSize: " + symbolSize + " --> ScaleFactor: " + scaleFactor);
+            foreach (Shape s in Shapes) Program.DebugMessage(s.ToString());
+            foreach (Shape s in Shapes.Where(x => !x.IsEmpty)) s.Draw(worldCenter, scaleFactor, PrimaryColor);
         }
 
         private void Reset()
@@ -78,7 +91,7 @@ namespace FlagGeneration
             ShapeType sourceType = sourceShapes[0].Type;
 
             Rule targetRule = GetRandomRule(R, sourceType);
-            // Console.WriteLine("Rule chosen: " + targetRule.GetType().ToString());
+            Program.DebugMessage("Rule chosen: " + targetRule.GetType().ToString());
             targetRule.GenerateNewRandomValues(R);
             
             List<int> nextIds = new List<int>();
@@ -108,8 +121,8 @@ namespace FlagGeneration
             public Flag Flag;
             public int Id; // Shapes with the same id get applied the same rules
             public ShapeType Type;
-            public Vector2 Position;
-            public Vector2 Dimensions;
+            public Vector2 Position; // Center position of shape in gemeration space
+            public Vector2 Dimensions; // Full width/height of shape in gemeration space
             public float Angle;
             public bool CanApplyRule;
             public bool IsEmpty;
@@ -124,6 +137,11 @@ namespace FlagGeneration
 
             public abstract void Draw(Vector2 pos, float scaleFactor, Color color);
             public static int GetNextId() { return IdKey++; }
+
+            public override string ToString()
+            {
+                return "Id: " + Id + ", Type: " + Type.ToString() + ", Position: " + Position.ToString() + ", Dimensions: " + Dimensions.ToString() + ", Angle: " + Angle + ", IsEmpty: " + IsEmpty;
+            }
         }
 
         public class Shape_Empty : Shape
@@ -171,13 +189,15 @@ namespace FlagGeneration
             {
                 Type = ShapeType.Circle;
                 Position = position;
-                Dimensions = new Vector2(radius, radius);
+                Dimensions = new Vector2(radius * 2f, radius * 2f);
                 IsEmpty = false;
             }
 
             public override void Draw(Vector2 pos, float scaleFactor, Color color)
             {
-                Flag.DrawCircle(pos + (Position * scaleFactor / 2), Dimensions.X * scaleFactor / 2, color);
+                Vector2 worldCenter = pos + (Position * scaleFactor);
+                float worldRadius = (Dimensions.X * scaleFactor) / 2f;
+                Flag.DrawCircle(worldCenter, worldRadius, color);
             }
         }
         
@@ -203,14 +223,14 @@ namespace FlagGeneration
             public override void Draw(Vector2 pos, float scaleFactor, Color color)
             {
                 List<Vector2> realVertices = new List<Vector2>();
-                Vector2 worldPos = pos + (Position * scaleFactor) / 2;
+                Vector2 worldCenter = pos + (Position * scaleFactor);
+
                 foreach (Vector2 v in Vertices)
                 {
-                    Vector2 localShiftedVertex = Position + v;
-                    Vector2 scaledVertex = localShiftedVertex * scaleFactor / 2;
-                    Vector2 shiftedVertex = pos + scaledVertex;
-                    Vector2 rotatedVertex = Geometry.RotatePoint(shiftedVertex, worldPos, -Angle);
-                    realVertices.Add(rotatedVertex);
+                    Vector2 localPosition = Position + v;
+                    Vector2 worldPosition = pos + (localPosition * scaleFactor);
+                    Vector2 rotatedPosition = Geometry.RotatePoint(worldPosition, worldCenter, -Angle);
+                    realVertices.Add(rotatedPosition);
                 }
                 Flag.DrawPolygon(realVertices.ToArray(), color);
             }
@@ -229,17 +249,17 @@ namespace FlagGeneration
                 InnerRadius = innerRadius;
                 InnerOffset = innerOffset;
                 Position = position;
-                Dimensions = new Vector2(outerRadius, outerRadius);
+                Dimensions = new Vector2(outerRadius * 2f, outerRadius * 2f);
                 IsEmpty = false;
             }
 
             public override void Draw(Vector2 pos, float scaleFactor, Color color)
             {
-                Vector2 worldPos = pos + (Position * scaleFactor / 2);
-                float worldOuterRadius = OuterRadius * scaleFactor / 2;
-                float worldInnerRadius = InnerRadius * scaleFactor / 2;
-                float worldInnerOffset = InnerOffset * scaleFactor / 2;
-                Flag.DrawMoon(worldPos, worldOuterRadius, worldInnerRadius, worldInnerOffset, Angle, color);
+                Vector2 worldCenter = pos + (Position * scaleFactor);
+                float worldOuterRadius = OuterRadius * scaleFactor;
+                float worldInnerRadius = InnerRadius * scaleFactor;
+                float worldInnerOffset = InnerOffset * scaleFactor;
+                Flag.DrawMoon(worldCenter, worldOuterRadius, worldInnerRadius, worldInnerOffset, Angle, color);
             }
         }
 
