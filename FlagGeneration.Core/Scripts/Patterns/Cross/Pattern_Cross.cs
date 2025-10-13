@@ -12,8 +12,8 @@ namespace FlagGeneration
 {
     public class Pattern_Cross : FlagMainPattern
     {
-        public const float MIN_CROSS_WIDTH = 0.07f; // relative to flag width
-        public const float MAX_CROSS_WIDTH = 0.25f; // relative to flag width
+        public const float MIN_CROSS_WIDTH = 0.05f; // relative to area width
+        public const float MAX_CROSS_WIDTH = 0.25f; // relative to area width
 
         private const float SYNCHRONIZE_CROSS_STYLES_CHANCE = 0.8f; // Chance that diagonal cross style is same as straight cross style
         private const float SYNCHRONIZE_CROSS_COLORS_CHANCE = 0.8f; // Chance that diagonal cross colors are same as straight cross colors
@@ -36,7 +36,6 @@ namespace FlagGeneration
         private const float CENTER_CIRCLE_COA_CHANCE = 0.6f;
 
         public const float NORDIC_SHIFT_FACTOR = 0.35f; // relative to width how much on the left it is (0 = full left)
-        private const float NORDIC_CORNER_COA_CHANCE = 0.2f;
 
         private const float CORNER_SYMBOL_CHANCE = 0.2f;
 
@@ -57,8 +56,8 @@ namespace FlagGeneration
             {CrossLayout.ScotlandPlusVertical, 30 },
             {CrossLayout.HorizontalStripe, 50 },
             {CrossLayout.VerticalStripe, 20 },
-            {CrossLayout.DiagonalStripe1, 30 },
-            {CrossLayout.DiagonalStripe2, 30 },
+            {CrossLayout.DiagonalStripeNWSE, 30 },
+            {CrossLayout.DiagonalStripeNESW, 30 },
             {CrossLayout.UnionJack, 100 },
         };
         private Dictionary<CrossLayout, int> SimpleVersionLayouts = new Dictionary<CrossLayout, int>()
@@ -70,8 +69,8 @@ namespace FlagGeneration
             {CrossLayout.ScotlandPlusVertical, 30 },
             {CrossLayout.HorizontalStripe, 50 },
             {CrossLayout.VerticalStripe, 20 },
-            {CrossLayout.DiagonalStripe1, 30 },
-            {CrossLayout.DiagonalStripe2, 30 },
+            {CrossLayout.DiagonalStripeNWSE, 30 },
+            {CrossLayout.DiagonalStripeNESW, 30 },
             {CrossLayout.UnionJack, 100 },
         };
 
@@ -105,7 +104,7 @@ namespace FlagGeneration
 
         public Dictionary<LineModifierType, int> LineModifierChances = new Dictionary<LineModifierType, int>()
         {
-            { LineModifierType.None, 88 },
+            { LineModifierType.None, 90 },
             { LineModifierType.Rectangles, 5 },
             { LineModifierType.Hook, 4 },
             { LineModifierType.Spikes, 3 },
@@ -181,7 +180,7 @@ namespace FlagGeneration
             ChosenCrossLayout = IsSimpleVersion ? SimpleVersionLayouts.GetWeightedRandomElement(R) : Layouts.GetWeightedRandomElement(R);
             ChosenLayerLayout = LayerLayouts.GetWeightedRandomElement(R);
 
-            Console.WriteLine("Chosen Cross Layout: " + ChosenCrossLayout.ToString() + ", Chosen Layer Layout: " + ChosenLayerLayout.ToString());
+            FlagGenerator.DebugMessage("Chosen Cross Layout: " + ChosenCrossLayout.ToString() + ", Chosen Layer Layout: " + ChosenLayerLayout.ToString());
 
             ActiveElements = GetElementsForLayout(ChosenCrossLayout);
 
@@ -232,6 +231,9 @@ namespace FlagGeneration
                 DiagonalCrossAttributes.LineModifier = LineModifierType.None;
             }
 
+            FlagGenerator.DebugMessage("[STRT] Thickness: " + StraightCrossAttributes.Thickness + ", Inner Thickness: " + StraightCrossAttributes.InnerThicknessAbsolute);
+            FlagGenerator.DebugMessage("[DIAG] Thickness: " + DiagonalCrossAttributes.Thickness + ", Inner Thickness: " + DiagonalCrossAttributes.InnerThicknessAbsolute);
+
             switch (ChosenCrossLayout)
             {
                 case CrossLayout.Nordic:
@@ -262,11 +264,11 @@ namespace FlagGeneration
                     DrawVerticalStripe();
                     break;
 
-                case CrossLayout.DiagonalStripe1:
+                case CrossLayout.DiagonalStripeNWSE:
                     DrawDiagonalStripe1();
                     break;
 
-                case CrossLayout.DiagonalStripe2:
+                case CrossLayout.DiagonalStripeNESW:
                     DrawDiagonalStripe2();
                     break;
 
@@ -617,7 +619,7 @@ namespace FlagGeneration
         /// </summary>
         private void DrawCrossElements()
         {
-            Console.WriteLine("DiagStyle: " + DiagonalCrossAttributes.Style.ToString() + ", DiagColors: " + DiagonalCrossAttributes.Color1.ToString() + " / " + DiagonalCrossAttributes.Color2.ToString() + " / " + DiagonalCrossAttributes.Color3.ToString());
+            FlagGenerator.DebugMessage("DiagStyle: " + DiagonalCrossAttributes.Style.ToString() + ", DiagColors: " + DiagonalCrossAttributes.Color1.ToString() + " / " + DiagonalCrossAttributes.Color2.ToString() + " / " + DiagonalCrossAttributes.Color3.ToString());
 
             List<Action> DrawActions = new List<Action>();
 
@@ -730,10 +732,10 @@ namespace FlagGeneration
                 case CrossLayout.England:
                     return new List<CrossElement>() { VerticalLine, HorizontalLine };
 
-                case CrossLayout.DiagonalStripe1:
+                case CrossLayout.DiagonalStripeNWSE:
                     return new List<CrossElement>() { DiagLine_NWSE };
 
-                case CrossLayout.DiagonalStripe2:
+                case CrossLayout.DiagonalStripeNESW:
                     return new List<CrossElement>() { DiagLine_NESW };
 
                 case CrossLayout.Scotland:

@@ -33,7 +33,7 @@ namespace FlagGeneration
             }
 
             string chosenPath = files[R.Next(files.Length)];
-            Console.WriteLine("Chose prefab svg: " + chosenPath);
+            FlagGenerator.DebugMessage("Chose prefab svg: " + chosenPath);
 
             // Load the SVG from file
             SvgDocument prefab = SvgDocument.Open(chosenPath);

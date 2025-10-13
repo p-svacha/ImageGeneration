@@ -16,7 +16,11 @@
   - Straight and diagonal lines can now have different attributes from each other regarding style, colors, width and line modifier
   - Added new line styles Parallel2 and Parallel3
   - Allowed more color variety for all elements
-  - More variety in draw order of different elements 
+  - More variety in draw order of different elements
+  - Allowed thinner crosses
+  - Fixed bug that caused diagonal crosses to be too wide
+  - Fixed bug that caused diagonal crosses to have a slightly off angle
+  - Fixed bug that caused line modifications on diagonal crosses to look weird
   - Big reword of pattern architecture
 - Improved Stripes pattern
   - There are now different options of which stripe is considered the main stripe (first / center / last)

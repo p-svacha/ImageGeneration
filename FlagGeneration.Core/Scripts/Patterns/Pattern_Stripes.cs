@@ -167,7 +167,7 @@ namespace FlagGeneration
             EvenStripes = NumStripes % 2 == 0;
 
             ColorScheme = GetStripleColorScheme();
-            Console.WriteLine("Stripe color scheme: " + ColorScheme.ToString());
+            FlagGenerator.DebugMessage("Stripe color scheme: " + ColorScheme.ToString());
             // Get stripe colors
             if (ColorScheme == StripeColorScheme.Alternating) // Alternating colored stripes
             {
@@ -202,7 +202,7 @@ namespace FlagGeneration
             ChosenMainStripeLocation = MainStripeLocations.GetWeightedRandomElement(R);
             HasWideMainStripe = R.Check(WIDE_MAIN_STRIPE_CHANCE);
             if (ChosenMainStripeLocation == MainStripeLocation.Center && HasWideMainStripe) HasWideMainStripe = false; // Can't have a wide center stripe on even amount of stripes
-            Console.WriteLine("ChosenMainStripeLocation: " + ChosenMainStripeLocation.ToString() + ", MainStripeIsWide: " + HasWideMainStripe);
+            FlagGenerator.DebugMessage("ChosenMainStripeLocation: " + ChosenMainStripeLocation.ToString() + ", MainStripeIsWide: " + HasWideMainStripe);
 
             if (HasWideMainStripe)
             {
@@ -289,7 +289,7 @@ namespace FlagGeneration
                         break;
                 }
 
-                Console.WriteLine("MainStripeSize: " + mainStripeSize);
+                FlagGenerator.DebugMessage("MainStripeSize: " + mainStripeSize);
             }
 
             else // All stripes have equal size
@@ -303,7 +303,7 @@ namespace FlagGeneration
                 StripeSizesAbs[i] = StripeSizesRel[i] * (StripeDirection == StripeDirectionType.Horizontal ? AreaHeight : AreaWidth);
             }
 
-            Console.WriteLine("Stripe sizes: Rel: " + StripeSizesRel.ToList().DebugList() + ", Abs: " + StripeSizesAbs.ToList().DebugList());
+            FlagGenerator.DebugMessage("Stripe sizes: Rel: " + StripeSizesRel.ToList().DebugList() + ", Abs: " + StripeSizesAbs.ToList().DebugList());
 
             // Draw stripes
             float curRel = 0;
@@ -391,7 +391,7 @@ namespace FlagGeneration
             ChosenNoOverlayContentType = NoOverlayContentTypes.GetWeightedRandomElement(R);
             ChosenNoOverlayContentLocation = NoOverlayContentLocations.GetWeightedRandomElement(R);
 
-            Console.WriteLine("No overlay on stripe pattern --> content type: " + ChosenNoOverlayContentType + ", content location: " + ChosenNoOverlayContentLocation);
+            FlagGenerator.DebugMessage("No overlay on stripe pattern --> content type: " + ChosenNoOverlayContentType + ", content location: " + ChosenNoOverlayContentLocation);
 
             switch(ChosenNoOverlayContentType)
             {
@@ -448,7 +448,7 @@ namespace FlagGeneration
                 default:
                     throw new Exception("NoOverlayContentLocation not handled: " + ChosenNoOverlayContentLocation.ToString());
             }
-            Console.WriteLine("Covered stripes: " + coveredStripedIndices.DebugList());
+            FlagGenerator.DebugMessage("Covered stripes: " + coveredStripedIndices.DebugList());
 
             // Symbol size
             float symbolRelSize;
@@ -594,7 +594,7 @@ namespace FlagGeneration
                 default:
                     throw new Exception("NoOverlayContentLocation not handled: " + ChosenNoOverlayContentLocation.ToString());
             }
-            Console.WriteLine("Covers adjacent stripes: " + coversAdjacentStripes + ", Covered stripes: " + coveredStripedIndices.DebugList());
+            FlagGenerator.DebugMessage("Covers adjacent stripes: " + coversAdjacentStripes + ", Covered stripes: " + coveredStripedIndices.DebugList());
 
             // Size
             if (forcedCoaSizeAbs != -1f) Flag.CoatOfArmsSize = forcedCoaSizeAbs;

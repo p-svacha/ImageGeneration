@@ -95,7 +95,7 @@ namespace FlagGeneration
             Colors = new List<Color>();
 
             MainPatternId mainPatternId = MainPatterns.GetWeightedRandomElement(R);
-            Console.WriteLine("Chosen Main Pattern: " + mainPatternId.ToString());
+            FlagGenerator.DebugMessage("Chosen Main Pattern: " + mainPatternId.ToString());
             MainPattern = GetMainPatternFromId(mainPatternId);
             MainPattern.ApplyToWholeFlag();
         }
@@ -457,7 +457,7 @@ namespace FlagGeneration
         /// </summary>
         public void ApplyCoatOfArms()
         {
-            if(IsCoatOfArmsApplied) Console.WriteLine("Coat of Arms already applied to this flag.");
+            if(IsCoatOfArmsApplied) FlagGenerator.DebugMessage("Coat of Arms already applied to this flag.");
             CoatOfArms coa = GetRandomCoa();
             coa.Draw(this, CoatOfArmsPosition, CoatOfArmsSize, CoatOfArmsForbiddenColors);
             IsCoatOfArmsApplied = true;
@@ -474,22 +474,31 @@ namespace FlagGeneration
         {
             if (modifierType == LineModifierType.None) return;
 
-            Vector2 line = endPoint - startPoint;
+            Vector2 line = (endPoint - startPoint);
             float lineLength = line.Length();
             float step = lineLength / (numRepeats * 2 + 1);
             for (int i = 0; i < numRepeats; i++)
             {
+                // Points in the center of the line
                 Vector2 patternStartMidPoint = startPoint + line / lineLength * ((2 * i + 1) * step);
                 Vector2 patternEndMidPoint = startPoint + line / lineLength * ((2 * i + 2) * step);
                 Vector2 patternMidPoint = (patternStartMidPoint + patternEndMidPoint) / 2;
+
+                // Vertices going from the center to the outside (thickness) of the line with normalized length
+                Vector2 rightOffsetVector = Vector2.Normalize(new Vector2(line.Y, -line.X));
+                Vector2 leftOffsetVector = Vector2.Normalize(new Vector2(-line.Y, line.X));
+
+                // Useful values
+                float halfThickess = lineThickness / 2f;
+
                 if (modifierType == LineModifierType.Rectangles)
                 {
                     Vector2[] vertices =
                     {
-                        patternStartMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
-                        patternEndMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
-                        patternEndMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
-                        patternStartMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
+                        patternStartMidPoint + rightOffsetVector * (halfThickess + modifierWidth),
+                        patternEndMidPoint + rightOffsetVector * (halfThickess + modifierWidth),
+                        patternEndMidPoint + leftOffsetVector * (halfThickess + modifierWidth),
+                        patternStartMidPoint + leftOffsetVector * (halfThickess + modifierWidth),
                     };
                     DrawPolygon(vertices, lineColor);
                 }
@@ -497,12 +506,12 @@ namespace FlagGeneration
                 {
                     Vector2[] vertices =
                     {
-                        patternStartMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
-                        patternMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth * 1.5f),
-                        patternEndMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
-                        patternEndMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
-                        patternMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth * 1.5f),
-                        patternStartMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
+                        patternStartMidPoint + rightOffsetVector * halfThickess,
+                        patternMidPoint + rightOffsetVector * (halfThickess + modifierWidth),
+                        patternEndMidPoint + rightOffsetVector * halfThickess,
+                        patternEndMidPoint + leftOffsetVector * halfThickess,
+                        patternMidPoint + leftOffsetVector * (halfThickess + modifierWidth),
+                        patternStartMidPoint + leftOffsetVector * halfThickess,
                     };
                     DrawPolygon(vertices, lineColor);
                 }
@@ -513,14 +522,14 @@ namespace FlagGeneration
                     Vector2 hookMidEnd = patternEndMidPoint - Vector2.Normalize(line) * offset;
                     Vector2[] vertices =
                     {
-                        patternStartMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
-                        hookMidStart + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
-                        hookMidEnd + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
-                        patternEndMidPoint + Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
-                        patternEndMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
-                        hookMidEnd - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
-                        hookMidStart - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2 + modifierWidth),
-                        patternStartMidPoint - Vector2.Normalize(new Vector2(line.Y, -line.X)) * (lineThickness / 2),
+                        patternStartMidPoint + rightOffsetVector * halfThickess,
+                        hookMidStart + rightOffsetVector * (halfThickess + modifierWidth),
+                        hookMidEnd + rightOffsetVector * (halfThickess + modifierWidth),
+                        patternEndMidPoint + rightOffsetVector * (halfThickess),
+                        patternEndMidPoint + leftOffsetVector * (halfThickess),
+                        hookMidEnd + leftOffsetVector * (halfThickess + modifierWidth),
+                        hookMidStart + leftOffsetVector * (halfThickess + modifierWidth),
+                        patternStartMidPoint + leftOffsetVector * (halfThickess),
                     };
                     DrawPolygon(vertices, lineColor);
                 }

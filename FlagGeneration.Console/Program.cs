@@ -30,8 +30,6 @@ namespace FlagGeneration
         public static int Args2_Int;
         public static string Args3_Format;
 
-        private static bool DEBUG = false;
-
         // args[0] is file path where the flag gets saved to
         static void Main(string[] args)
         {
@@ -47,12 +45,12 @@ namespace FlagGeneration
             Args3_Format = args[3];
             if (Args3_Format != "svg" && Args3_Format != "png") throw new Exception("4. param needs to be \"svg\" for .svg files or \"png\" .png files.");
 
-            DEBUG = args.Length > 4 && args[4] == "debug";
+            bool debug = args.Length > 4 && args[4] == "debug";
 
             if(Args1_Type == "s") // Generate a single flag with 
             {
                 string fullPath = Args0_Path + "/generatedFlag";
-                GenerateAndSaveFlag(fullPath, Args2_Int, Args3_Format);
+                GenerateAndSaveFlag(fullPath, Args2_Int, Args3_Format, debug);
             }
             else if(Args1_Type == "m") // Generate multiple random flags
             {
@@ -60,17 +58,15 @@ namespace FlagGeneration
                 {
                     int seed = seedRng.Next(Int32.MinValue, Int32.MaxValue);
                     string fullPath = Args0_Path + "/flag_" + i;
-                    GenerateAndSaveFlag(fullPath, seed, Args3_Format);
+                    GenerateAndSaveFlag(fullPath, seed, Args3_Format, debug);
                 }
             } 
         }
 
-        private static void GenerateAndSaveFlag(string path , int seed, string format)
+        private static void GenerateAndSaveFlag(string path , int seed, string format, bool debug)
         {
-            DebugMessage("Generating flag with seed " + seed);
-
             SvgDocument Svg;
-            Svg = FlagGenerator.GenerateFlag(seed);
+            Svg = FlagGenerator.GenerateFlag(seed, debug);
             string fullPath = path;
             if (format == "png")
             {
@@ -84,16 +80,6 @@ namespace FlagGeneration
             }
 
             Console.WriteLine("Saved " + fullPath + " with seed " + seed);
-        }
-
-        public static void DebugMessage(string msg)
-        {
-            if(DEBUG) Console.WriteLine("## DEBUG: " + msg);
-        }
-
-        public static void DebugMessageWarn(string msg)
-        {
-            if (DEBUG) Console.WriteLine("!!! ## DEBUG WANING: " + msg);
         }
     }
 }

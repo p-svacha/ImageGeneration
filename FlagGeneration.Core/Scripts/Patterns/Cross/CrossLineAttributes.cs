@@ -103,6 +103,8 @@ namespace FlagGeneration
         {
             ThicknessRelative = c.ThicknessRelative;
             Thickness = c.Thickness;
+            InnerThicknessRelative = c.InnerThicknessRelative;
+            InnerThicknessAbsolute = c.InnerThicknessAbsolute;
         }
 
         public void DefineLineModifiers()

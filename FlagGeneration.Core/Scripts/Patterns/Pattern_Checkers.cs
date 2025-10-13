@@ -130,11 +130,11 @@ namespace FlagGeneration
 
             ChosenEarlyStopColorMode = EarlyStopColorModes.GetWeightedRandomElement(R);
 
-            Console.WriteLine("Chosen axis: " + ChosenAxis.ToString());
-            Console.WriteLine("Num tiles X: " + NumTilesX + ", Num tiles Y: " + NumTilesY);
-            Console.WriteLine("Chosen color scheme: " + ChosenColorScheme.ToString());
-            Console.WriteLine("Chosen special shift: " + ChosenSpecialShift.ToString());
-            Console.WriteLine("Chosen symbol pattern: " + ChosenSymbolPattern.ToString());
+            FlagGenerator.DebugMessage("Chosen axis: " + ChosenAxis.ToString());
+            FlagGenerator.DebugMessage("Num tiles X: " + NumTilesX + ", Num tiles Y: " + NumTilesY);
+            FlagGenerator.DebugMessage("Chosen color scheme: " + ChosenColorScheme.ToString());
+            FlagGenerator.DebugMessage("Chosen special shift: " + ChosenSpecialShift.ToString());
+            FlagGenerator.DebugMessage("Chosen symbol pattern: " + ChosenSymbolPattern.ToString());
 
             switch (ChosenAxis)
             {
@@ -464,7 +464,7 @@ namespace FlagGeneration
             numCirclesX += 2;
             numCirclesY += 2;
 
-            Console.WriteLine("NumCirclesX: " + numCirclesX + ", NumCirclesY: " + numCirclesY);
+            FlagGenerator.DebugMessage("NumCirclesX: " + numCirclesX + ", NumCirclesY: " + numCirclesY);
 
             float stepX = isOverlapVertical ? diameter : radius;
             float stepY = isOverlapVertical ? radius : diameter;

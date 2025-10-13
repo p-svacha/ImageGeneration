@@ -8,24 +8,20 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddCors(o =>
 {
     o.AddPolicy("site", p => p
-        .WithOrigins("https://psvacha.net") // your hosted site
+        .WithOrigins("https://psvacha.net", "http://localhost:7073")
         .AllowAnyHeader()
-        .AllowAnyMethod()
-        .WithExposedHeaders("X-Seed")); // if you set it
+        .AllowAnyMethod());
 });
 
 var app = builder.Build();
 
-app.UseCors(p => p
-    .AllowAnyOrigin()
-    .AllowAnyHeader()
-    .AllowAnyMethod());
+app.UseCors("site");
 
 // GET /flag?seed=123
 app.MapGet("/flag", (int seed) =>
 {
     // Generate the SVG
-    var svg = FlagGenerator.GenerateFlag(seed);
+    var svg = FlagGenerator.GenerateFlag(seed, debug: false);
 
     // Fixed size
     svg.Width = 1200;

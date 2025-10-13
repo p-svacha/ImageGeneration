@@ -23,7 +23,7 @@ public static class RandomExtensions
         if (random == null) throw new ArgumentNullException(nameof(random));
         if (max < min)
         {
-            Console.WriteLine("max should be >= min in R.Range(). max was " + max + ", min was " + min + ". Returning max now.");
+            FlagGenerator.DebugMessage("max should be >= min in R.Range(). max was " + max + ", min was " + min + ". Returning max now.");
             return max;
         }
 
@@ -39,7 +39,7 @@ public static class RandomExtensions
         if (random == null) throw new ArgumentNullException(nameof(random));
         if (max < min)
         {
-            Console.WriteLine("max should be >= min in R.Range(). max was " + max + ", min was " + min + ". Returning max now.");
+            FlagGenerator.DebugMessage("max should be >= min in R.Range(). max was " + max + ", min was " + min + ". Returning max now.");
             return max;
         }
 

@@ -178,7 +178,7 @@ namespace FlagGeneration
 
             Dictionary<ColorId, int> colorCandidates = ColorProbabilities.Where(x => !excludedIds.Contains(x.Key)).ToDictionary(x => x.Key, y => y.Value);
             ColorId chosenId = colorCandidates.GetWeightedRandomElement(R);
-            if (chosenId == ColorId.FullRandom) Console.WriteLine("USING FULL RANDOM COLOR");
+            if (chosenId == ColorId.FullRandom) FlagGenerator.DebugMessage("USING FULL RANDOM COLOR");
 
             return Colors[chosenId];
         }

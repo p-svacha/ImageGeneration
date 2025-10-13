@@ -15,8 +15,8 @@ namespace FlagGeneration
         ScotlandPlusVertical,
         HorizontalStripe,
         VerticalStripe,
-        DiagonalStripe1,
-        DiagonalStripe2,
+        DiagonalStripeNWSE,
+        DiagonalStripeNESW,
         UnionJack
     }
 }
