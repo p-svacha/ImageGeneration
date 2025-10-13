@@ -149,7 +149,7 @@ namespace FlagGeneration
             Flag.ApplyCoatOfArms();
         }
 
-        private void FillWithCross()
+        public void FillWithCross()
         {
             Pattern_Cross cross = new Pattern_Cross(Flag);
             cross.SetAsSimpleVersion(RectangleColor);

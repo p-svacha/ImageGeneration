@@ -1,0 +1,1 @@
+add topleft rect overlay chance for coa only, and then draw coa on right center

@@ -17,6 +17,7 @@ namespace FlagGeneration
         public Vector2 AreaStartPoint { get; private set; }
         public Vector2 AreaEndPoint { get; private set; }
         public Vector2 AreaCenter { get; private set; }
+        public float AreaAspectRatio { get; private set; }
 
         public FlagMainPattern(Flag flag)
         {
@@ -44,6 +45,7 @@ namespace FlagGeneration
             AreaCenter = new Vector2(x + AreaWidth / 2, y + AreaHeight / 2);
             AreaStartPoint = new Vector2(x, y);
             AreaEndPoint = new Vector2(x + w, y + h);
+            AreaAspectRatio = AreaWidth / AreaHeight;
         }
 
         /// <summary>

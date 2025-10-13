@@ -22,10 +22,11 @@ namespace FlagGeneration
         public float ThicknessRelative; // Relative to area height
         public float Thickness; // Absolute value in px
         public float InnerThicknessRelative; // Relative from full width
-        public float InnerThicknessAbsolute; // Absolute value in px
+        public float InnerThickness; // Absolute value in px
         public LineModifierType LineModifier;
         public int LineModifierRepeats;
         public float LineModifierSize; // Absolute value in px
+        public bool Variant; // Some styles like WithInnerHalf have two variants
 
         public CrossLineAttributes(Pattern_Cross pattern)
         {
@@ -57,23 +58,30 @@ namespace FlagGeneration
             switch (Style)
             {
                 case CrossStyle.Basic:
+                case CrossStyle.BasicHalf:
                     break;
 
                 case CrossStyle.WithInner:
+                case CrossStyle.WithInnerHalf:
                     // Color2 is inner cross color
                     Color2 = Flag.GetRandomColor(forbiddenColors: new List<Color>() { Color1 }, usedColors: usedColorsMock);
                     break;
 
                 case CrossStyle.Parallel2:
+                case CrossStyle.Parallel2Swap:
                     // Color2 must be completely unique
                     Color2 = Flag.GetRandomColor(usedColorsMock);
                     break;
 
                 case CrossStyle.Parallel3:
+                case CrossStyle.Parallel3Swap:
                     // Color2 is center line color, Color3 is outer color other side
                     Color3 = Flag.GetRandomColor(backgroundColors);
                     Color2 = Flag.GetRandomColor(forbiddenColors: new List<Color>() { Color1, Color3 }, usedColors: usedColorsMock);
                     break;
+
+                default:
+                    throw new Exception("CrossStyle " + Style.ToString() + " not handled.");
             }
 
         }
@@ -97,14 +105,14 @@ namespace FlagGeneration
             ThicknessRelative = R.Range(MIN_CROSS_WIDTH, MAX_CROSS_WIDTH);
             Thickness = ThicknessRelative * Pattern.AreaWidth;
             InnerThicknessRelative = R.Range(INNER_CROSS_MIN_WIDTH, INNER_CROSS_MAX_WIDTH);
-            InnerThicknessAbsolute = Thickness * InnerThicknessRelative;
+            InnerThickness = Thickness * InnerThicknessRelative;
         }
         public void CopyWidthsFrom(CrossLineAttributes c)
         {
             ThicknessRelative = c.ThicknessRelative;
             Thickness = c.Thickness;
             InnerThicknessRelative = c.InnerThicknessRelative;
-            InnerThicknessAbsolute = c.InnerThicknessAbsolute;
+            InnerThickness = c.InnerThickness;
         }
 
         public void DefineLineModifiers()
@@ -124,7 +132,7 @@ namespace FlagGeneration
         {
             ThicknessRelative *= factor;
             Thickness *= factor;
-            InnerThicknessAbsolute = Thickness * InnerThicknessRelative;
+            InnerThickness = Thickness * InnerThicknessRelative;
         }
 
         #endregion

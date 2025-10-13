@@ -26,6 +26,7 @@ namespace FlagGeneration
             {16, 100 },
             {24, 100 },
             {32, 100 },
+            {36, 20 },
         };
 
         private const float MIN_RADIUS_RATIO = 0.05f;

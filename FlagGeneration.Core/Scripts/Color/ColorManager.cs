@@ -29,6 +29,7 @@ namespace FlagGeneration
                 Shades = new List<Color>()
                 {
                     Color.FromArgb(199,4,44),
+                    Color.FromArgb(206,17,38),
                     Color.FromArgb(238,21,31),
                 }
             },
@@ -49,6 +50,7 @@ namespace FlagGeneration
                 {
                     Color.FromArgb(0,85,164),
                     Color.FromArgb(0,77,163),
+                    Color.FromArgb(0,43,127),
                 }
             },
             new ColorDef()
@@ -112,7 +114,7 @@ namespace FlagGeneration
             new ColorDef()
             {
                 Id = ColorId.Pink,
-                Probability = MINOR_COLORS_PROBABILITY,
+                Probability = (int)(MINOR_COLORS_PROBABILITY * 0.75),
                 Shades = new List<Color>()
                 {
                     Color.FromArgb(247,168,184),

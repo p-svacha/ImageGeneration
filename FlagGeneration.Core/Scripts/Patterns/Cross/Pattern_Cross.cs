@@ -13,7 +13,7 @@ namespace FlagGeneration
     public class Pattern_Cross : FlagMainPattern
     {
         public const float MIN_CROSS_WIDTH = 0.05f; // relative to area width
-        public const float MAX_CROSS_WIDTH = 0.25f; // relative to area width
+        public const float MAX_CROSS_WIDTH = 0.27f; // relative to area width
 
         private const float SYNCHRONIZE_CROSS_STYLES_CHANCE = 0.8f; // Chance that diagonal cross style is same as straight cross style
         private const float SYNCHRONIZE_CROSS_COLORS_CHANCE = 0.8f; // Chance that diagonal cross colors are same as straight cross colors
@@ -49,20 +49,7 @@ namespace FlagGeneration
 
         private Dictionary<CrossLayout, int> Layouts = new Dictionary<CrossLayout, int>()
         {
-            {CrossLayout.Nordic, 200 },
-            {CrossLayout.England, 100 },
-            {CrossLayout.Scotland, 100 },
-            {CrossLayout.ScotlandPlusHorizontal, 30 },
-            {CrossLayout.ScotlandPlusVertical, 30 },
-            {CrossLayout.HorizontalStripe, 50 },
-            {CrossLayout.VerticalStripe, 20 },
-            {CrossLayout.DiagonalStripeNWSE, 30 },
-            {CrossLayout.DiagonalStripeNESW, 30 },
-            {CrossLayout.UnionJack, 100 },
-        };
-        private Dictionary<CrossLayout, int> SimpleVersionLayouts = new Dictionary<CrossLayout, int>()
-        {
-            {CrossLayout.Nordic, 20 },
+            {CrossLayout.Nordic, 150 },
             {CrossLayout.England, 100 },
             {CrossLayout.Scotland, 100 },
             {CrossLayout.ScotlandPlusHorizontal, 30 },
@@ -77,16 +64,13 @@ namespace FlagGeneration
         public Dictionary<CrossStyle, int> CrossStyles = new Dictionary<CrossStyle, int>()
         {
             {CrossStyle.Basic, 60 },
-            {CrossStyle.WithInner, 40 },
-            {CrossStyle.Parallel2, 10 },
-            {CrossStyle.Parallel3, 8 },
-        };
-        public Dictionary<CrossStyle, int> CrossStyles_Simple = new Dictionary<CrossStyle, int>()
-        {
-            {CrossStyle.Basic, 200 },
-            {CrossStyle.WithInner, 40 },
-            {CrossStyle.Parallel2, 10 },
-            {CrossStyle.Parallel3, 8 },
+            {CrossStyle.BasicHalf, 10 },
+            {CrossStyle.WithInner, 45 },
+            {CrossStyle.WithInnerHalf, 18 },
+            {CrossStyle.Parallel2, 12 },
+            {CrossStyle.Parallel2Swap, 5 },
+            {CrossStyle.Parallel3, 12 },
+            {CrossStyle.Parallel3Swap, 5 },
         };
 
         public enum LayerLayout
@@ -177,7 +161,9 @@ namespace FlagGeneration
             CenterElement = new CenterElement(this);
 
             // Layout
-            ChosenCrossLayout = IsSimpleVersion ? SimpleVersionLayouts.GetWeightedRandomElement(R) : Layouts.GetWeightedRandomElement(R);
+            Dictionary<CrossLayout, int> simpleVersionLayouts = new Dictionary<CrossLayout, int>(Layouts);
+            simpleVersionLayouts[CrossLayout.Nordic] /= 10;
+            ChosenCrossLayout = IsSimpleVersion ? simpleVersionLayouts.GetWeightedRandomElement(R) : Layouts.GetWeightedRandomElement(R);
             ChosenLayerLayout = LayerLayouts.GetWeightedRandomElement(R);
 
             FlagGenerator.DebugMessage("Chosen Cross Layout: " + ChosenCrossLayout.ToString() + ", Chosen Layer Layout: " + ChosenLayerLayout.ToString());
@@ -188,10 +174,12 @@ namespace FlagGeneration
             StraightCrossAttributes = new CrossLineAttributes(this);
             DiagonalCrossAttributes = new CrossLineAttributes(this);
 
+            Dictionary<CrossStyle, int> crossStylesSimple = new Dictionary<CrossStyle, int>(CrossStyles);
+            crossStylesSimple[CrossStyle.Basic] = 200;
 
-            StraightCrossAttributes.Style = IsSimpleVersion ? CrossStyles_Simple.GetWeightedRandomElement(R) : CrossStyles.GetWeightedRandomElement(R);
+            StraightCrossAttributes.Style = IsSimpleVersion ? crossStylesSimple.GetWeightedRandomElement(R) : CrossStyles.GetWeightedRandomElement(R);
             if (R.Check(SYNCHRONIZE_CROSS_STYLES_CHANCE)) DiagonalCrossAttributes.Style = StraightCrossAttributes.Style;
-            else DiagonalCrossAttributes.Style = IsSimpleVersion ? CrossStyles_Simple.GetWeightedRandomElement(R) : CrossStyles.GetWeightedRandomElement(R);
+            else DiagonalCrossAttributes.Style = IsSimpleVersion ? crossStylesSimple.GetWeightedRandomElement(R) : CrossStyles.GetWeightedRandomElement(R);
 
             StraightCrossAttributes.DefineColors();
             if (R.Check(SYNCHRONIZE_CROSS_COLORS_CHANCE)) DiagonalCrossAttributes.CopyColorsFrom(StraightCrossAttributes);
@@ -201,11 +189,20 @@ namespace FlagGeneration
             if (R.Check(SYNCHRONIZE_CROSS_WIDTHS_CHANCE)) DiagonalCrossAttributes.CopyWidthsFrom(StraightCrossAttributes);
             else DiagonalCrossAttributes.DefineWidths();
             GreaterCrossThickness = Math.Max(StraightCrossAttributes.Thickness, DiagonalCrossAttributes.Thickness);
-            GreaterCrossInnerThickness = Math.Max(StraightCrossAttributes.InnerThicknessAbsolute, DiagonalCrossAttributes.InnerThicknessAbsolute);
+            GreaterCrossInnerThickness = Math.Max(StraightCrossAttributes.InnerThickness, DiagonalCrossAttributes.InnerThickness);
 
             StraightCrossAttributes.DefineLineModifiers();
             if (R.Check(SYNCHRONIZE_CROSS_LINE_MOD_CHANCE)) DiagonalCrossAttributes.CopyLineModifiersFrom(StraightCrossAttributes);
             else DiagonalCrossAttributes.DefineLineModifiers();
+
+            bool styleVariant = R.Bool();
+            StraightCrossAttributes.Variant = styleVariant;
+            DiagonalCrossAttributes.Variant = styleVariant;
+
+            if (ChosenCrossLayout == CrossLayout.UnionJack && StraightCrossAttributes.Style == CrossStyle.WithInner && DiagonalCrossAttributes.Style == CrossStyle.WithInner)
+            {
+                if (R.Check(0.5f)) DiagonalCrossAttributes.Style = CrossStyle.WithInnerHalf; // Manual chance enforcement for classic union jack
+            }
 
             HorizontalLine.Att = StraightCrossAttributes;
             VerticalLine.Att = StraightCrossAttributes;
@@ -231,8 +228,8 @@ namespace FlagGeneration
                 DiagonalCrossAttributes.LineModifier = LineModifierType.None;
             }
 
-            FlagGenerator.DebugMessage("[STRT] Thickness: " + StraightCrossAttributes.Thickness + ", Inner Thickness: " + StraightCrossAttributes.InnerThicknessAbsolute);
-            FlagGenerator.DebugMessage("[DIAG] Thickness: " + DiagonalCrossAttributes.Thickness + ", Inner Thickness: " + DiagonalCrossAttributes.InnerThicknessAbsolute);
+            FlagGenerator.DebugMessage("[STRT] Thickness: " + StraightCrossAttributes.Thickness + ", Inner Thickness: " + StraightCrossAttributes.InnerThickness);
+            FlagGenerator.DebugMessage("[DIAG] Thickness: " + DiagonalCrossAttributes.Thickness + ", Inner Thickness: " + DiagonalCrossAttributes.InnerThickness);
 
             switch (ChosenCrossLayout)
             {

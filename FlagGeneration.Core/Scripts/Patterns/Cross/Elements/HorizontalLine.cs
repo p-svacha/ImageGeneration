@@ -27,7 +27,21 @@ namespace FlagGeneration
             {
                 case CrossStyle.Basic:
                 case CrossStyle.WithInner:
+                case CrossStyle.WithInnerHalf:
                     Flag.DrawRectangle(x, y, w, h, Att.Color1);
+                    break;
+
+                case CrossStyle.BasicHalf:
+                    if (Att.Variant)
+                    {
+                        Flag.DrawRectangle(x, y + h / 2, Pattern.CrossCenter.X, h / 2, Att.Color1);
+                        Flag.DrawRectangle(x + Pattern.CrossCenter.X, y, w - Pattern.CrossCenter.X, h / 2, Att.Color1);
+                    }
+                    else
+                    {
+                        Flag.DrawRectangle(x, y, Pattern.CrossCenter.X, h / 2, Att.Color1);
+                        Flag.DrawRectangle(x + Pattern.CrossCenter.X, y + h / 2, w - Pattern.CrossCenter.X, h / 2, Att.Color1);
+                    }
                     break;
 
                 case CrossStyle.Parallel2:
@@ -36,16 +50,40 @@ namespace FlagGeneration
                     Flag.DrawRectangle(x, y + h, w, h, Att.Color2);
                     break;
 
+                case CrossStyle.Parallel2Swap:
+                    h /= 2;
+
+                    Flag.DrawRectangle(x, y, Pattern.CrossCenter.X, h, Att.Color1);
+                    Flag.DrawRectangle(x, y + h, Pattern.CrossCenter.X, h, Att.Color2);
+
+                    Flag.DrawRectangle(x + Pattern.CrossCenter.X, y, w - Pattern.CrossCenter.X, h, Att.Color2);
+                    Flag.DrawRectangle(x + Pattern.CrossCenter.X, y + h, w - Pattern.CrossCenter.X, h, Att.Color1);
+                    break;
+
                 case CrossStyle.Parallel3:
                     h /= 3;
                     Flag.DrawRectangle(x, y, w, h, Att.Color1);
                     Flag.DrawRectangle(x, y + h, w, h, Att.Color2);
                     Flag.DrawRectangle(x, y + 2 * h, w, h, Att.Color3);
                     break;
+
+                case CrossStyle.Parallel3Swap:
+                    h /= 3;
+                    Flag.DrawRectangle(x, y, Pattern.CrossCenter.X, h, Att.Color1);
+                    Flag.DrawRectangle(x, y + h, Pattern.CrossCenter.X, h, Att.Color2);
+                    Flag.DrawRectangle(x, y + 2 * h, Pattern.CrossCenter.X, h, Att.Color3);
+
+                    Flag.DrawRectangle(x + Pattern.CrossCenter.X, y, w - Pattern.CrossCenter.X, h, Att.Color3);
+                    Flag.DrawRectangle(x + Pattern.CrossCenter.X, y + h, w - Pattern.CrossCenter.X, h, Att.Color2);
+                    Flag.DrawRectangle(x + Pattern.CrossCenter.X, y + 2 * h, w - Pattern.CrossCenter.X, h, Att.Color1);
+                    break;
+
+                default:
+                    throw new Exception("CrossStyle " + Att.Style.ToString() + " not handled.");
             }
 
             // Line modification
-            if (Att.Style == CrossStyle.Basic || Att.Style == CrossStyle.WithInner)
+            if (Att.Style == CrossStyle.Basic || Att.Style == CrossStyle.WithInner || Att.Style == CrossStyle.WithInnerHalf)
             {
                 Flag.EnhanceLine(new Vector2(Pattern.AreaX, Pattern.AreaCenter.Y), Pattern.CrossCenter, Att.Thickness, Att.LineModifier, Pattern.ChosenCrossLayout == CrossLayout.Nordic ? (int)(Att.LineModifierRepeats * Pattern_Cross.NORDIC_SHIFT_FACTOR) : Att.LineModifierRepeats / 2, Att.LineModifierSize, Att.Color1);
                 Flag.EnhanceLine(new Vector2(Pattern.AreaWidth, Pattern.AreaCenter.Y), Pattern.CrossCenter, Att.Thickness, Att.LineModifier, Pattern.ChosenCrossLayout == CrossLayout.Nordic ? (int)(Att.LineModifierRepeats * (1 - Pattern_Cross.NORDIC_SHIFT_FACTOR)) : Att.LineModifierRepeats / 2, Att.LineModifierSize, Att.Color1);
@@ -53,7 +91,31 @@ namespace FlagGeneration
         }
         public override void DrawInnerLayer()
         {
-            if (Att.Style == CrossStyle.WithInner) Flag.DrawRectangle(0, Pattern.AreaHeight / 2 - Att.InnerThicknessAbsolute / 2, Pattern.AreaWidth, Att.InnerThicknessAbsolute, Att.Color2);
+            // Define rectangle covered by inner line
+            float x = Pattern.AreaX;
+            float y = Pattern.CrossCenter.Y - Att.InnerThickness / 2;
+            float w = Pattern.AreaWidth;
+            float h = Att.InnerThickness;
+            
+            switch (Att.Style)
+            {
+                case CrossStyle.WithInner:
+                    Flag.DrawRectangle(x, y, w, h, Att.Color2);
+                    break;
+
+                case CrossStyle.WithInnerHalf:
+                    if (Att.Variant)
+                    {
+                        Flag.DrawRectangle(x, y + h / 2, Pattern.CrossCenter.X, h / 2, Att.Color2);
+                        Flag.DrawRectangle(x + Pattern.CrossCenter.X, y, w - Pattern.CrossCenter.X, h / 2, Att.Color2);
+                    }
+                    else
+                    {
+                        Flag.DrawRectangle(x, y, Pattern.CrossCenter.X, h / 2, Att.Color2);
+                        Flag.DrawRectangle(x + Pattern.CrossCenter.X, y + h / 2, w - Pattern.CrossCenter.X, h / 2, Att.Color2);
+                    }
+                    break;
+            }
         }
     }
 }

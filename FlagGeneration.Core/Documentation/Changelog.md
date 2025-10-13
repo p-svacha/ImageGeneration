@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.2.0 (????-??-??)
+- Improved cross patterns
+  - Added new line style "BasicHalf"
+  - Added new line style "WithInnerHalf" (like Union Jack diagonal lines)
+  - Added new "Parallel2Swap" and "Parallel3Swap" line styles that work like their parent but swap colors at center
+  - Added new variant flag to line styles
+    - Determines clockwise/counter-clockwise rotation for new half styles
+- Improved CoaOnly pattern
+  - Added new variant that draws a mini-flag on the top left corner and the coat of arms on the right (Fiji style)
+- Removed some and added some new prefab coat of arms
+- Reduced commonness of pink color
+
 ## v1.1.0 (2025-10-13)
 - Reworked color handling
   - Colors will now more consistently be reused, so flags with a big amount of different colors should be less common (still possible)

@@ -143,12 +143,19 @@ namespace FlagGeneration
         /// Returns the four vertices of a line from a start to an end point, with the given thickness and an optional parallel offset.
         /// <br/>Positive offset moves the line to the right relative to the start→end direction, negative to the left.
         /// </summary>
-        public static Vector2[] GetLineVertices(Vector2 start, Vector2 end, float thickness, float offset)
+        public static Vector2[] GetLineVertices(Vector2 start, Vector2 end, float thickness, float offset, float extendBy = 0f)
         {
             // Add some padding to thickness to avoid artifacts
             thickness += 0.5f;
 
             Vector2 dir = end - start;
+
+            if (extendBy != 0f)
+            {
+                Vector2 dirNorm = Vector2.Normalize(dir);
+                end = end + dirNorm * extendBy;
+            }
+
             float length = dir.Length();
             if (length == 0) return new Vector2[4] { start, start, start, start }; // degenerate case
 

@@ -8,9 +8,13 @@ namespace FlagGeneration
 {
     public enum CrossStyle
     {
-        Basic,          // Cross is made out of a single color (england style)
-        WithInner,      // Cross is made out of two colors, with an outer one and an inner one (norway style)
-        Parallel2,      // Cross is made out of two parallel lines
-        Parallel3,      // Cross is made out of three parallel lines (dominica style)
+        Basic,          // Single line (Sweden)
+        BasicHalf,          // Single line, but only 1 half is drawn
+        WithInner,      // Two lines, a thicker outer one and a thinner inner one (Norway)
+        WithInnerHalf,  // Two lines, a thicker outer one and a thinner inner one, but only 1 half of the inner is drawn (UnionJack)
+        Parallel2,      // Two parallel lines next to each other
+        Parallel2Swap,  // Two parallel lines next to each other that swap colors at center
+        Parallel3,      // Three parallel lines next to each other (Dominica)
+        Parallel3Swap,  // Three parallel lines next to each other that mirror colors at center
     }
 }

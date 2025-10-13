@@ -13,16 +13,18 @@ namespace FlagGeneration
     {
         public enum Style
         {
-            Plain,
-            Frame,
-            Diamond
+            Plain,      // Just a coat of arms on a plain background
+            Frame,      // Rectangular outside frame (Montenegro)
+            Diamond,    // Diamond frame (Brazil)
+            TopLeftRect // Mini-Flag on top left with coat of arms on the right (Fiji)
         }
 
         private Dictionary<Style, int> StyleProbabilities = new Dictionary<Style, int>()
         {
             {Style.Plain, 100 },
             {Style.Frame, 80 },
-            {Style.Diamond, 60 }
+            {Style.Diamond, 60 },
+            {Style.TopLeftRect, 40 },
         };
 
         private const float PLAIN_COA_TOP_LEFT_CORNER_CHANCE = 0.2f; // chance that coa is draw in top left corner in plain style
@@ -40,12 +42,12 @@ namespace FlagGeneration
             Flag.CoatOfArmsPosition = AreaCenter;
 
             Color bgColor, secColor;
+            bgColor = Flag.GetRandomColor();
             List<Color> coaCandidateColors = new List<Color>();
-            float minCoaSizeRel = 0, maxCoaSizeRel = 0;
+            float minCoaSizeRel = 0, maxCoaSizeRel = 0; // relative to area height
             switch(style)
             {
                 case Style.Plain:
-                    bgColor = Flag.GetRandomColor();
                     Flag.CoatOfArmsForbiddenColors = new List<Color>() { bgColor };
                     minCoaSizeRel = 0.6f;
                     maxCoaSizeRel = 0.95f;
@@ -53,7 +55,6 @@ namespace FlagGeneration
                     break;
 
                 case Style.Frame:
-                    bgColor = Flag.GetRandomColor();
                     secColor = Flag.GetRandomColor(bgColor);
 
                     float frameHeightRel = R.Range(MIN_FRAME_SIZE, MAX_FRAME_SIZE);
@@ -69,7 +70,6 @@ namespace FlagGeneration
                     break;
 
                 case Style.Diamond:
-                    bgColor = Flag.GetRandomColor();
                     secColor = Flag.GetRandomColor(bgColor);
 
                     float frameSizeXRel = R.Range(0f, MAX_DIAMOND_FRAME_SIZE);
@@ -91,6 +91,32 @@ namespace FlagGeneration
 
                     minCoaSizeRel = 0.3f;
                     maxCoaSizeRel = 1f - (3 * Math.Max(frameSizeXRel, frameSizeYRel));
+                    break;
+
+                case Style.TopLeftRect:
+                    // Background
+                    Flag.DrawRectangle(AreaX, AreaY, AreaWidth, AreaHeight, bgColor);
+
+                    // Rect
+                    float minSizeRatio = 0.4f;
+                    float maxSizeRatio = 0.6f;
+                    float widthRatio = R.Range(minSizeRatio, maxSizeRatio);
+                    float heightRatio = R.Range(minSizeRatio, maxSizeRatio);
+                    float width = AreaWidth * widthRatio;
+                    float height = AreaHeight * heightRatio;
+                    Color rectColor = Flag.GetRandomColor(bgColor);
+                    Rectangle rect = Flag.DrawRectangle(AreaX, AreaY, width, height, rectColor);
+
+                    rect.FillWithCross();
+
+                    // Coa properties
+                    maxCoaSizeRel = (1f - widthRatio) * AreaAspectRatio * 0.85f;
+                    minCoaSizeRel = maxCoaSizeRel * 0.4f;
+                    Flag.CoatOfArmsForbiddenColors = new List<Color>() { bgColor };
+
+                    float coaPosXRel = widthRatio + (1f - widthRatio) / 2;
+                    float coaPosYRel = 0.5f;
+                    Flag.CoatOfArmsPosition = new Vector2(AreaX + coaPosXRel * AreaWidth, AreaY + coaPosYRel * AreaHeight);
                     break;
             }
 
