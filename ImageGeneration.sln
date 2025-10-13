@@ -1,13 +1,15 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.36518.9 d17.14
+VisualStudioVersion = 17.14.36518.9
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SvgMandalaGeneration", "SvgMandalaGeneration\SvgMandalaGeneration.csproj", "{4A622A03-8A83-4891-B315-67E6B3294B90}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlagGeneration.Console", "FlagGeneration.Console\FlagGeneration.Console.csproj", "{9C8ABB5C-59FE-494A-ABB5-DF08F8631CED}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlagGeneration.Core", "FlagGeneration.Core\FlagGeneration.Core.csproj", "{BD156B4C-AB67-47D4-8951-785581692830}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlagGeneration.WebApi", "FlagGeneration.WebApi\FlagGeneration.WebApi.csproj", "{DD4B12CD-C34D-17CC-DB31-792115DA5E06}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -27,6 +29,10 @@ Global
 		{BD156B4C-AB67-47D4-8951-785581692830}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{BD156B4C-AB67-47D4-8951-785581692830}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BD156B4C-AB67-47D4-8951-785581692830}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DD4B12CD-C34D-17CC-DB31-792115DA5E06}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DD4B12CD-C34D-17CC-DB31-792115DA5E06}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DD4B12CD-C34D-17CC-DB31-792115DA5E06}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DD4B12CD-C34D-17CC-DB31-792115DA5E06}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
