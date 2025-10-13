@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.1.0 (????-??-??)
+## v1.1.0 (2025-10-13)
 - Reworked color handling
   - Colors will now more consistently be reused, so flags with a big amount of different colors should be less common (still possible)
   - Expanded framework so color types now support multiple shades of that color
