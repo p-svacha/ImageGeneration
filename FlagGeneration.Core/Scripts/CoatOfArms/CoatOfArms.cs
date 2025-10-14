@@ -11,7 +11,7 @@ namespace FlagGeneration
 {
     public abstract class CoatOfArms
     {
-        protected Flag Flag;
+        public Flag Flag;
         protected Random R => Flag.R;
 
         protected Vector2 Position;
