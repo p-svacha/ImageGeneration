@@ -53,7 +53,7 @@ namespace FlagGeneration
             { MainPatternId.Diagonal, 12 },
             { MainPatternId.Cross, 70 },
             { MainPatternId.ScatteredStripesAndSymbols, 32 },
-            { MainPatternId.Checkers, 45000 },
+            { MainPatternId.Checkers, 45 },
             { MainPatternId.Rays, 32 }
         };
 
@@ -63,7 +63,8 @@ namespace FlagGeneration
             { new Coa_SingleSymbol(), 100 },
             { new Coa_Framed(), 50 },
             { new Coa_SymbolCircle(), 60 },
-            { new Coa_GeneratedSymbol(), 50 }
+            { new Coa_GeneratedSymbol(), 50 },
+            { new Coa_Shield(), 20000 },
         };
         protected Dictionary<SymbolId, int> Symbols = new Dictionary<SymbolId, int>() // New symbols also have to be handled in GetSymbolFromId()
         {
@@ -252,6 +253,12 @@ namespace FlagGeneration
             TargetStack.Peek().Children.Add(prefab);
         }
 
+        public void DrawElement(SvgElement elem)
+        {
+            if (elem == null) throw new ArgumentNullException(nameof(elem));
+            TargetStack.Peek().Children.Add(elem);
+        }
+
         public void DrawSymbolLine(Vector2 lineStart, Vector2 lineEnd, int numSymbols, Symbol symbol, float symbolSize, Color symbolColor1, Color symbolColor2)
         {
             // FlagGenerator.DebugMessage("=====Drawing Symbol line: lineStart " + lineStart + ", lineEnd: " + lineEnd + ", numSymbols: " + numSymbols + ", symbolSize: " + symbolSize + ", Col1: " + symbolColor1 + ", Col2: " + symbolColor2);
@@ -283,10 +290,8 @@ namespace FlagGeneration
         /// <br/>When done drawing stuff in the rectangle, call Flag.PopTarget().
         /// </summary>
         /// <param name="anchorRect">
-        /// The rectangle that defines both the clipping region and the insertion position in the parent.
-        /// Must already be part of the document tree.
+        /// The rectangle that defines both the clipping region and the insertion position in the parent. Must already be part of the document tree.
         /// </param>
-        /// </exception>
         public SvgGroup BeginClippedGroupAbove(SvgRectangle anchorRect)
         {
             // Define <clipPath id="..."> in <defs>
@@ -307,13 +312,48 @@ namespace FlagGeneration
                 ClipPath = new Uri($"url(#{clip.ID})", UriKind.Relative) // Svg.NET 3.1 expects Uri
             };
 
-            // Insert immediately AFTER the rect (z-order: above rect, below later content)
+            // Insert the group after the anchor so it draws above it
             var parent = anchorRect.Parent as SvgElement;
             InsertAfter(parent, anchorRect, g);
 
-            // Push new group as latest target on stack
+            // Make the new group the active target
             PushTarget(g);
+            return g;
+        }
 
+        /// <summary>
+        /// Start drawing into a group that is clipped by the given shape. Call PopTarget() when done.
+        /// </summary>
+        /// <param name="anchorShape">
+        /// The visual element that defines the clipping area. Must already be attached to the document tree.
+        /// </param>
+        public SvgGroup BeginClippedGroupWithinShape(SvgVisualElement anchorShape)
+        {
+            if (anchorShape == null) throw new ArgumentNullException(nameof(anchorShape));
+            SvgElement parent = anchorShape.Parent as SvgElement ?? throw new InvalidOperationException("Anchor shape has no parent; cannot insert.");
+
+            // Build <clipPath> in <defs>
+            SvgClipPath clip = new SvgClipPath { ID = $"clip_{Guid.NewGuid():N}" };
+
+            // Deep clone the anchor shape into the clip (clipping uses the geometry of children).
+            SvgVisualElement clone = (SvgVisualElement)anchorShape.DeepCopy();
+            clone.Fill = null;
+            clone.Stroke = null;
+
+            clip.Children.Add(clone);
+            Defs.Children.Add(clip);
+
+            // Create the actual drawing group that references the clipPath
+            var g = new SvgGroup
+            {
+                ClipPath = new Uri($"url(#{clip.ID})", UriKind.Relative)
+            };
+
+            // Insert the group after the anchor so it draws above it
+            InsertAfter(parent, anchorShape, g);
+
+            // Make the new group the active target
+            PushTarget(g);
             return g;
         }
 

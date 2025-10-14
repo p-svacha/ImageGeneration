@@ -1,11 +1,19 @@
 # Changelog
 
 ## v1.2.0 (????-??-??)
+- Added new coat of arms type "Shield"
+  - Has it's own algorithm to create unique shield coat of arms
+  - Shield coat of arms have different components that are all procedurally generated:
+    - Base shape
+    - Shield content types
+    - Partitioning grammar
+    - Shield segment content types
+    - Shield ornaments (behind shield)
 - Improved cross patterns
   - Added new line style "BasicHalf"
-  - Added new line style "WithInnerHalf" (like Union Jack diagonal lines)
-  - Added new "Parallel2Swap" and "Parallel3Swap" line styles that work like their parent but swap colors at center
-  - Added chance for some cross lines to have symbols on it
+  - Added new line style "WithInnerHalf"
+  - Added new "Parallel2Swap" and "Parallel3Swap" line styles that work like their siblings but swap colors at center
+  - Added chance for cross lines to have symbols on it
   - Adjusted center circle chance based on line styles
   - Added new variant flag to line styles
     - Determines clockwise/counter-clockwise rotation for new half styles
@@ -15,7 +23,7 @@
   - 2x2 default checkers can now appear with 4 different colors
   - Checker flags can now have a big central coat of arms
 - Improved CoaOnly pattern
-  - Added new variant that draws a mini-flag on the top left corner and the coat of arms on the right (Fiji style)
+  - Added new variant that draws a mini-flag on the top left corner and a coat of arms on the right (Fiji style)
 - Added many more color shades
 - Removed some and added some new prefab coat of arms
 - Reduced commonness of pink color

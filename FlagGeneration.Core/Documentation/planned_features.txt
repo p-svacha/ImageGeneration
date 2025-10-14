@@ -1,5 +1,16 @@
-chance for central coa in checkers pattern
-
 fancy coat of arms "Blazon" (https://www.reddit.com/media?url=https%3A%2F%2Fpreview.redd.it%2F80srf8zs7yuf1.jpg%3Fwidth%3D960%26crop%3Dsmart%26auto%3Dwebp%26s%3D98e1805af1fb9c56c63fbed9bfd5edabc66ff32c)
+1. take base shape from collection
+	diamon, classic "wappen" with round bottom/pointy bottom, getting wider on top, etc (maybe procgen it?)
+2. subdivide it randomly with a language
+	use rules like "split segment with straight line", "split with arc"
+	always have options if split elements get same id (meaning same content) or different id, just like the Coa_GeneratedSymbol
+3. fill all segments with content from "mini patterns" (sripes, mini symbol, mini generated symbol, cross)
+(4. also procgen outside of blazon with elements like crown on top, pillars on side, chranz behind, little flags)
+	(apply that by just drawing it right before blazon itself)
 
 add constrast checks to color manager (exclude colors if the flag has already a very similar color (rgbDistance or preferably a better contrast check))
+	second color should definitely make constrast check to first
+	maybe also third to first 2
+	maybe all see how it works
+
+when done, increase full random color
