@@ -17,6 +17,9 @@ namespace FlagGeneration
 
         private const float EARLY_STOP_CHANCE = 0.2f; // Chance that the pattern stops at a certain point and gets extruded from there
 
+        private const float MIN_CENTER_AREA_COA_SIZE = 0.43f; // Relative to area height
+        private const float MAX_CENTER_AREA_COA_SIZE = 0.83f; // Relative to area height
+
         private enum Axis
         {
             Straight,
@@ -56,28 +59,33 @@ namespace FlagGeneration
         {
             Alternating,
             AlternatingPlus,
+            AllDifferent,       // only applicable if number of tiles is very low
         }
         private Dictionary<ColorScheme, int> ColorSchemes = new Dictionary<ColorScheme, int>()
         {
             {ColorScheme.Alternating, 75 },
-            {ColorScheme.AlternatingPlus, 25 }
+            {ColorScheme.AlternatingPlus, 25 },
+            {ColorScheme.AllDifferent, 10 }
         };
+        private const int MAX_TILES_FOR_ALL_DIFFERENT_COLORS = 4;
 
-        private enum SymbolPattern
+        private enum Content
         {
             None,
-            Corners,
-            Alternating,
-            EveryTile,
-            Center
+            SymbolInCorners,
+            AlternatingSymbols,
+            SymbolsOnEveryTile,
+            SymbolOrCoaInCenterTiles,
+            CoaInCenter
         }
-        private Dictionary<SymbolPattern, int> SymbolPatterns = new Dictionary<SymbolPattern, int>()
+        private Dictionary<Content, int> Contents = new Dictionary<Content, int>()
         {
-            {SymbolPattern.None, 50 },
-            {SymbolPattern.Corners, 25 },
-            {SymbolPattern.Alternating, 15 },
-            {SymbolPattern.EveryTile, 15 },
-            {SymbolPattern.Center, 50 }
+            {Content.None, 50 },
+            {Content.SymbolInCorners, 25 },
+            {Content.AlternatingSymbols, 15 },
+            {Content.SymbolsOnEveryTile, 15 },
+            {Content.SymbolOrCoaInCenterTiles, 50 },
+            {Content.CoaInCenter, 20 },
         };
 
         private enum EarlyStopColorMode
@@ -94,13 +102,14 @@ namespace FlagGeneration
         };
 
         // Active values
-        Color CheckersColor1, CheckersColor2, CheckersColor3, CheckersColor4;
+        private Color[] CheckersColor;
+        private List<Color> UsedColors;
         private Axis ChosenAxis;
         private bool IsSymmetrical;
         private int NumTilesX, NumTilesY;
         private SpecialShift ChosenSpecialShift;
         private ColorScheme ChosenColorScheme;
-        private SymbolPattern ChosenSymbolPattern;
+        private Content ChosenContent;
 
         private bool DoEarlyStop; // only implemented for circles
         private int EarlyStopAt;
@@ -110,23 +119,29 @@ namespace FlagGeneration
 
         protected override void DoApply()
         {
-            CheckersColor1 = Flag.GetRandomColor();
-            CheckersColor2 = Flag.GetRandomColor(CheckersColor1);
-            CheckersColor3 = Flag.GetRandomColor(CheckersColor1, CheckersColor2);
-            CheckersColor4 = Flag.GetRandomColor(CheckersColor1, CheckersColor2, CheckersColor3);
-            Flag.DrawRectangle(0, 0, AreaWidth, AreaHeight, CheckersColor1);
+            CheckersColor = new Color[MAX_TILES_FOR_ALL_DIFFERENT_COLORS];
+            for (int i = 0; i < CheckersColor.Length; i++) CheckersColor[i] = i == 0 ? Flag.GetRandomColor() : Flag.GetRandomColor(CheckersColor.Take(i).ToList());
+            Flag.DrawRectangle(0, 0, AreaWidth, AreaHeight, CheckersColor[0]);
 
+            // 1. Choose axis
             ChosenAxis = AxisChances.GetWeightedRandomElement(R);
 
+            // 2. Choose num tiles X and Y
             if (ChosenAxis != Axis.Circles) NumTiles.Remove(1);
             IsSymmetrical = R.NextDouble() < SYMMETRICAL_TILES_CHANCE;
             NumTilesX = NumTiles.GetWeightedRandomElement(R);
             NumTilesY = IsSymmetrical ? NumTilesX : NumTiles.GetWeightedRandomElement(R);
 
+            // 3. Choose color scheme
+            ChosenColorScheme = GetRandomColorScheme();
+            UsedColors = GetUsedColors();
+
+            // 4. Choose special shift
             ChosenSpecialShift = SpecialShifts.GetWeightedRandomElement(R);
-            ChosenColorScheme = ColorSchemes.GetWeightedRandomElement(R);
             if (ChosenColorScheme == ColorScheme.AlternatingPlus && ChosenAxis != Axis.Circles) ChosenSpecialShift = SpecialShift.None;
-            ChosenSymbolPattern = SymbolPatterns.GetWeightedRandomElement(R);
+
+            // 5. Choose content
+            ChosenContent = Contents.GetWeightedRandomElement(R);
 
             ChosenEarlyStopColorMode = EarlyStopColorModes.GetWeightedRandomElement(R);
 
@@ -134,23 +149,76 @@ namespace FlagGeneration
             FlagGenerator.DebugMessage("Num tiles X: " + NumTilesX + ", Num tiles Y: " + NumTilesY);
             FlagGenerator.DebugMessage("Chosen color scheme: " + ChosenColorScheme.ToString());
             FlagGenerator.DebugMessage("Chosen special shift: " + ChosenSpecialShift.ToString());
-            FlagGenerator.DebugMessage("Chosen symbol pattern: " + ChosenSymbolPattern.ToString());
+            FlagGenerator.DebugMessage("Chosen content: " + ChosenContent.ToString());
 
             switch (ChosenAxis)
             {
                 case Axis.Straight:
-                    DrawStraightSymbols();
+                    DrawStraightAxis();
                     break;
 
                 case Axis.Diagonal:
-                    DrawDiagonalSymbols();
+                    DrawDiagonalAxis();
                     break;
 
                 case Axis.Circles:
-                    DrawCircleCheckers();
+                    DrawCircleAxis();
                     break;
             }
 
+            // Center coa works same for all
+            if (ChosenContent == Content.CoaInCenter)
+            {
+                float sizeRel = R.Range(MIN_CENTER_AREA_COA_SIZE, MAX_CENTER_AREA_COA_SIZE);
+                Flag.CoatOfArmsSize = sizeRel * AreaHeight;
+                Flag.CoatOfArmsPosition = AreaCenter;
+                Flag.CoatOfArmsForbiddenColors = GetUsedColors();
+                Flag.ApplyCoatOfArms();
+            }
+        }
+
+        private ColorScheme GetRandomColorScheme()
+        {
+            Dictionary<ColorScheme, int> candidates = ColorSchemes.Where(x => CanApplyColorScheme(x.Key)).ToDictionary(x => x.Key, x => x.Value);
+            return candidates.GetWeightedRandomElement(R);
+        }
+        private bool CanApplyColorScheme(ColorScheme colorScheme)
+        {
+            switch(colorScheme)
+            {
+                case ColorScheme.Alternating:
+                case ColorScheme.AlternatingPlus:
+                    return true;
+
+                case ColorScheme.AllDifferent:
+                    if (ChosenAxis != Axis.Straight) return false;
+                    if (NumTilesX * NumTilesY > MAX_TILES_FOR_ALL_DIFFERENT_COLORS) return false;
+                    return true;
+
+                default:
+                    throw new Exception("ColorScheme " + colorScheme + " not handled");
+            }
+        }
+
+        /// <summary>
+        /// Returns used checker tile colors based on color scheme
+        /// </summary>
+        private List<Color> GetUsedColors()
+        {
+            switch (ChosenColorScheme)
+            {
+                case ColorScheme.Alternating:
+                    return new List<Color>() { CheckersColor[0], CheckersColor[1] };
+
+                case ColorScheme.AlternatingPlus:
+                    return new List<Color>() { CheckersColor[0], CheckersColor[1], CheckersColor[2] };
+
+                case ColorScheme.AllDifferent:
+                    return new List<Color>() { CheckersColor[0], CheckersColor[1], CheckersColor[2], CheckersColor[3] };
+
+                default:
+                    throw new Exception("ColorScheme " + ChosenColorScheme + " not handled");
+            }
         }
 
         #region Straight Axis
@@ -158,7 +226,7 @@ namespace FlagGeneration
         /// <summary>
         /// Draws symbols on a straight checker pattern according to the given modifiers
         /// </summary>
-        private void DrawStraightSymbols()
+        private void DrawStraightAxis()
         {
             float tileWidth = AreaWidth / NumTilesX;
             float tileHeight = AreaHeight / NumTilesY;
@@ -166,16 +234,17 @@ namespace FlagGeneration
             {
                 for (int x = 0; x < NumTilesX + 1; x++)
                 {
+                    float xPos = x * tileWidth;
+                    float yPos = y * tileHeight;
+                    Color color = GetStraightAxisRectColor(x, y);
+
                     if ((x + y) % 2 == 0)
                     {
-                        Color color = CheckersColor2;
-                        if (ChosenColorScheme == ColorScheme.AlternatingPlus && y % 2 == 1) color = CheckersColor3;
-                        float xPos = x * tileWidth;
                         if (ChosenSpecialShift == SpecialShift.XAxis && y % 2 == 1 && NumTilesY > 2) xPos -= tileWidth / 2;
-                        float yPos = y * tileHeight;
                         if (ChosenSpecialShift == SpecialShift.YAxis && x % 2 == 1 && NumTilesX > 2) yPos -= tileHeight / 2;
-                        Flag.DrawRectangle(xPos, yPos, tileWidth, tileHeight, color);
                     }
+
+                    Flag.DrawRectangle(xPos, yPos, tileWidth, tileHeight, color);
                 }
             }
 
@@ -187,9 +256,9 @@ namespace FlagGeneration
             float symbolMinSize = symbolMaxSize * 0.6f;
             float symbolSize = R.Range(symbolMinSize, symbolMaxSize);
 
-            switch (ChosenSymbolPattern)
+            switch (ChosenContent)
             {
-                case SymbolPattern.Center:
+                case Content.SymbolOrCoaInCenterTiles:
 
                     int xCoordCenter = NumTilesX / 2;
                     int yCoordCenter = NumTilesY / 2;
@@ -208,14 +277,14 @@ namespace FlagGeneration
                     }
                     break;
 
-                case SymbolPattern.Corners:
+                case Content.SymbolInCorners:
                     DrawStraightSymbolOnCheckerField(symbol, symbolSize, tileWidth, tileHeight, 0, 0);
                     DrawStraightSymbolOnCheckerField(symbol, symbolSize, tileWidth, tileHeight, NumTilesX - 1, 0);
                     DrawStraightSymbolOnCheckerField(symbol, symbolSize, tileWidth, tileHeight, 0, NumTilesY - 1);
                     DrawStraightSymbolOnCheckerField(symbol, symbolSize, tileWidth, tileHeight, NumTilesX - 1, NumTilesY - 1);
                     break;
 
-                case SymbolPattern.Alternating:
+                case Content.AlternatingSymbols:
                     int alternatePattern = R.Next(0, 2);
                     for (int y = 0; y < NumTilesY + 1; y++)
                     {
@@ -229,7 +298,7 @@ namespace FlagGeneration
                     }
                     break;
 
-                case SymbolPattern.EveryTile:
+                case Content.SymbolsOnEveryTile:
                     for (int y = 0; y < NumTilesY + 1; y++)
                     {
                         for (int x = 0; x < NumTilesX + 1; x++)
@@ -238,8 +307,30 @@ namespace FlagGeneration
                         }
                     }
                     break;
-
             }
+        }
+
+        private Color GetStraightAxisRectColor(int x, int y)
+        {
+            Color color = CheckersColor[0];
+            if ((x + y) % 2 == 0)
+            {
+                color = CheckersColor[1];
+                if (ChosenColorScheme == ColorScheme.AlternatingPlus && y % 2 == 1) color = CheckersColor[2];
+            }
+            if (ChosenColorScheme == ColorScheme.AllDifferent)
+            {
+                int index = x * NumTilesY + y;
+                FlagGenerator.DebugMessage("Index for " + x + "/" + y + " is " + index + ".");
+                if (index >= CheckersColor.Length)
+                {
+                    FlagGenerator.DebugMessageWarn("Index is greater than number of colors. Returning first color.");
+                    return CheckersColor[0];
+                }
+                color = CheckersColor[index];
+            }
+
+            return color;
         }
 
         /// <summary>
@@ -249,8 +340,16 @@ namespace FlagGeneration
         {
             float xPos = xCoord * tileWidth + tileWidth / 2;
             float yPos = yCoord * tileHeight + tileHeight / 2;
-            Color symbolColor = ((xCoord + yCoord) % 2 == 0) ? CheckersColor1 : CheckersColor2;
-            Color symbolColor2 = symbolColor == CheckersColor1 ? CheckersColor2 : CheckersColor1;
+
+            Color symbolColor = ((xCoord + yCoord) % 2 == 0) ? CheckersColor[0] : CheckersColor[1];
+            Color symbolColor2 = symbolColor == CheckersColor[0] ? CheckersColor[1] : CheckersColor[0];
+
+            if (ChosenColorScheme == ColorScheme.AllDifferent)
+            {
+                symbolColor = Flag.GetRandomColor(GetStraightAxisRectColor(xCoord, yCoord));
+                symbolColor2 = Flag.GetRandomColor(symbolColor);
+            }
+
             symbol.Draw(new Vector2(xPos, yPos), symbolSize, 0, symbolColor, symbolColor2);
         }
 
@@ -261,8 +360,7 @@ namespace FlagGeneration
         {
             float xPos = xCoord * tileWidth + tileWidth / 2;
             float yPos = yCoord * tileHeight + tileHeight / 2;
-            Color forbiddenColor = ((xCoord + yCoord) % 2 == 0) ? CheckersColor2 : CheckersColor1;
-            coa.Draw(Flag, new Vector2(xPos, yPos), coaSize, new List<Color>() { forbiddenColor });
+            coa.Draw(Flag, new Vector2(xPos, yPos), coaSize, new List<Color>() { GetStraightAxisRectColor(xCoord, yCoord) });
         }
 
         #endregion
@@ -272,7 +370,7 @@ namespace FlagGeneration
         /// <summary>
         /// Draws symbols on a diagonal checker pattern according to the given modifiers
         /// </summary>
-        private void DrawDiagonalSymbols()
+        private void DrawDiagonalAxis()
         {
             bool isShifted = R.NextDouble() < DIAGONAL_SHIFT_CHANCE;
 
@@ -282,8 +380,8 @@ namespace FlagGeneration
             {
                 for (int x = 0; x < NumTilesX; x++)
                 {
-                    Color color = CheckersColor2;
-                    if (ChosenColorScheme == ColorScheme.AlternatingPlus && (x + y) % 2 == 0) color = CheckersColor3;
+                    Color color = CheckersColor[1];
+                    if (ChosenColorScheme == ColorScheme.AlternatingPlus && (x + y) % 2 == 0) color = CheckersColor[2];
 
                     Vector2 center = GetDiagonalCheckerPosition(x, y, diamondWidth, diamondHeight, false, isShifted, ChosenSpecialShift);
 
@@ -306,9 +404,9 @@ namespace FlagGeneration
             float symbolMinSize = symbolMaxSize * 0.4f;
             float symbolSize = R.Range(symbolMinSize, symbolMaxSize);
 
-            switch (ChosenSymbolPattern)
+            switch (ChosenContent)
             {
-                case SymbolPattern.Center:
+                case Content.SymbolOrCoaInCenterTiles:
                     int xCoordCenter = NumTilesX / 2;
                     int yCoordCenter = NumTilesY / 2;
                     bool singleCenter = (isShifted && (NumTilesX % 2 == NumTilesY % 2)) || (!isShifted && (NumTilesX % 2 != NumTilesY % 2)); // (((NumTilesX % 2 == 1 && isShifted) || (NumTilesX % 2 == 0 && !isShifted)) && ((NumTilesY % 2 == 1 && isShifted) || (NumTilesY % 2 == 0 && !isShifted)));
@@ -352,7 +450,7 @@ namespace FlagGeneration
                     }
                     break;
 
-                case SymbolPattern.Corners:
+                case Content.SymbolInCorners:
                     if (!isShifted || NumTilesX <= 2 || NumTilesY <= 2) break;
                     DrawDiagonalSymbolOnCheckerField(symbol, symbolSize, diamondWidth, diamondHeight, 1, 1, true, isShifted);
                     DrawDiagonalSymbolOnCheckerField(symbol, symbolSize, diamondWidth, diamondHeight, NumTilesX - 1, 1, true, isShifted);
@@ -360,7 +458,7 @@ namespace FlagGeneration
                     DrawDiagonalSymbolOnCheckerField(symbol, symbolSize, diamondWidth, diamondHeight, NumTilesX - 1, NumTilesY - 1, true, isShifted);
                     break;
 
-                case SymbolPattern.Alternating:
+                case Content.AlternatingSymbols:
                     bool fullAlternating = R.NextDouble() < 0.5f; // Full alternating means every second tile gets a symbol, otherwise only every second of each color gets a symbol
                     if(fullAlternating)
                     {
@@ -390,7 +488,7 @@ namespace FlagGeneration
                     }
                     break;
 
-                case SymbolPattern.EveryTile:
+                case Content.SymbolsOnEveryTile:
                     for (int y = 0; y < NumTilesY; y++)
                     {
                         for (int x = 0; x < NumTilesX; x++)
@@ -409,8 +507,8 @@ namespace FlagGeneration
         private void DrawDiagonalSymbolOnCheckerField(Symbol symbol, float symbolSize, float diamondWidth, float diamondHeight, int xCoord, int yCoord, bool halfShift, bool isShifted)
         {
             Vector2 center = GetDiagonalCheckerPosition(xCoord, yCoord, diamondWidth, diamondHeight, halfShift, isShifted, SpecialShift.None);
-            Color symbolColor = halfShift ? CheckersColor2 : CheckersColor1;
-            Color symbolColor2 = symbolColor == CheckersColor1 ? CheckersColor2 : CheckersColor1;
+            Color symbolColor = halfShift ? CheckersColor[1] : CheckersColor[0];
+            Color symbolColor2 = symbolColor == CheckersColor[0] ? CheckersColor[1] : CheckersColor[0];
             symbol.Draw(new Vector2(center.X, center.Y), symbolSize, 0, symbolColor, symbolColor2);
         }
 
@@ -420,7 +518,7 @@ namespace FlagGeneration
         private void DrawDiagonalCoaOnCheckerField(CoatOfArms coa, float coaSize, float diamondWidth, float diamondHeight, int xCoord, int yCoord, bool halfShift, bool isShifted)
         {
             Vector2 center = GetDiagonalCheckerPosition(xCoord, yCoord, diamondWidth, diamondHeight, halfShift, isShifted, SpecialShift.None);
-            Color forbiddenColor = halfShift ? CheckersColor1 : CheckersColor2;
+            Color forbiddenColor = halfShift ? CheckersColor[0] : CheckersColor[1];
             coa.Draw(Flag, new Vector2(center.X, center.Y), coaSize, new List<Color>() { forbiddenColor });
         }
 
@@ -449,7 +547,7 @@ namespace FlagGeneration
 
         #region Circle "Axis"
 
-        private void DrawCircleCheckers()
+        private void DrawCircleAxis()
         {
             bool isOverlapVertical = R.Bool();
             bool isOverlapReversed = isOverlapVertical ? R.Check(CIRCLE_PATTERN_REVERSED_CHANCE_VERTICAL) : R.Check(CIRCLE_PATTERN_REVERSED_CHANCE_HORIZONTAL);
@@ -540,9 +638,9 @@ namespace FlagGeneration
             float symbolMinSize = diameter * 0.3f;
             float symbolSize = R.Range(symbolMinSize, symbolMaxSize);
 
-            switch (ChosenSymbolPattern)
+            switch (ChosenContent)
             {
-                case SymbolPattern.Center:
+                case Content.SymbolOrCoaInCenterTiles:
                     // Position
                     int xCoordCenter = numCirclesX / 2;
                     int yCoordCenter = numCirclesY / 2;
@@ -561,11 +659,11 @@ namespace FlagGeneration
                     coa.Draw(Flag, pos, symbolSize, new List<Color>() { forbiddenColor });
                     break;
 
-                case SymbolPattern.Corners:
+                case Content.SymbolInCorners:
                     // Not applicable for circles
                     break;
 
-                case SymbolPattern.EveryTile:
+                case Content.SymbolsOnEveryTile:
                     Dictionary<Color, Color> symbolColor1Map = new Dictionary<Color, Color>();
                     Dictionary<Color, Color> symbolColor2Map = new Dictionary<Color, Color>();
                     Color symbolColor1;
@@ -601,7 +699,7 @@ namespace FlagGeneration
                     }
                     break;
 
-                case SymbolPattern.Alternating:
+                case Content.AlternatingSymbols:
                     int alternatePattern = R.Range(2, 3);
                     symbolColor1Map = new Dictionary<Color, Color>();
                     symbolColor2Map = new Dictionary<Color, Color>();
@@ -675,22 +773,22 @@ namespace FlagGeneration
 
         private Color GetCircleColor(bool isOverlapVertical, int x, int y, int alternatePatternStep)
         {
-            Color color = CheckersColor1;
-            if (isOverlapVertical && y % 2 == 1) color = CheckersColor2;
-            if (!isOverlapVertical && x % 2 == 1) color = CheckersColor2;
-            if (isOverlapVertical && ChosenColorScheme == ColorScheme.AlternatingPlus && y % alternatePatternStep == 1) color = CheckersColor3;
-            if (!isOverlapVertical && ChosenColorScheme == ColorScheme.AlternatingPlus && x % alternatePatternStep == 1) color = CheckersColor3;
+            Color color = CheckersColor[0];
+            if (isOverlapVertical && y % 2 == 1) color = CheckersColor[1];
+            if (!isOverlapVertical && x % 2 == 1) color = CheckersColor[1];
+            if (isOverlapVertical && ChosenColorScheme == ColorScheme.AlternatingPlus && y % alternatePatternStep == 1) color = CheckersColor[2];
+            if (!isOverlapVertical && ChosenColorScheme == ColorScheme.AlternatingPlus && x % alternatePatternStep == 1) color = CheckersColor[2];
 
             
             if (DoEarlyStop)
             {
                 if (isOverlapVertical && y >= EarlyStopAt && x % 2 == 0)
                 {
-                    color = CheckersColor3;
+                    color = CheckersColor[2];
                 }
                 if (!isOverlapVertical && x >= EarlyStopAt && y % 2 == 0)
                 {
-                    color = CheckersColor3;
+                    color = CheckersColor[2];
                 }
             }
             

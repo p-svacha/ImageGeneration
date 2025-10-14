@@ -51,9 +51,9 @@ namespace FlagGeneration
             { MainPatternId.Stripes, 100 },
             { MainPatternId.CoaOnly, 56 },
             { MainPatternId.Diagonal, 12 },
-            { MainPatternId.Cross, 70000 },
+            { MainPatternId.Cross, 70 },
             { MainPatternId.ScatteredStripesAndSymbols, 32 },
-            { MainPatternId.Checkers, 45 },
+            { MainPatternId.Checkers, 45000 },
             { MainPatternId.Rays, 32 }
         };
 

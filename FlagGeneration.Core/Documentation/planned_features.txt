@@ -1,1 +1,5 @@
-chance for diagonal and straight to have symbols if width AND style AND colors are synchronized
+chance for central coa in checkers pattern
+
+fancy coat of arms "Blazon" (https://www.reddit.com/media?url=https%3A%2F%2Fpreview.redd.it%2F80srf8zs7yuf1.jpg%3Fwidth%3D960%26crop%3Dsmart%26auto%3Dwebp%26s%3D98e1805af1fb9c56c63fbed9bfd5edabc66ff32c)
+
+add constrast checks to color manager (exclude colors if the flag has already a very similar color (rgbDistance or preferably a better contrast check))

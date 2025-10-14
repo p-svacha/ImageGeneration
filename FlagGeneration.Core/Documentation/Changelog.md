@@ -11,8 +11,12 @@
     - Determines clockwise/counter-clockwise rotation for new half styles
   - Fix corner symbol scaling and placement on english cross with center circle
   - Fix dual background on nordic crosses
+- Improved Checkers pattern
+  - 2x2 default checkers can now appear with 4 different colors
+  - Checker flags can now have a big central coat of arms
 - Improved CoaOnly pattern
   - Added new variant that draws a mini-flag on the top left corner and the coat of arms on the right (Fiji style)
+- Added many more color shades
 - Removed some and added some new prefab coat of arms
 - Reduced commonness of pink color
 

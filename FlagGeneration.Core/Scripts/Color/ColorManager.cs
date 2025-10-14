@@ -11,8 +11,7 @@ namespace FlagGeneration
     {
         private Random R;
 
-        private const int MINOR_COLORS_PROBABILITY = 18;
-        private const int FULL_RANDOM_COLOR_PROBABILITY = 9;
+        private const int FULL_RANDOM_COLOR_PROBABILITY = 10;
 
         public ColorManager(Random r)
         {
@@ -28,9 +27,11 @@ namespace FlagGeneration
                 Probability = 100,
                 Shades = new List<Color>()
                 {
+                    Color.FromArgb(176,39,53),
                     Color.FromArgb(199,4,44),
                     Color.FromArgb(206,17,38),
                     Color.FromArgb(238,21,31),
+                    Color.FromArgb(208,53,49),
                 }
             },
             new ColorDef()
@@ -51,6 +52,8 @@ namespace FlagGeneration
                     Color.FromArgb(0,85,164),
                     Color.FromArgb(0,77,163),
                     Color.FromArgb(0,43,127),
+                    Color.FromArgb(13,39,101),
+                    Color.FromArgb(1,105,161),
                 }
             },
             new ColorDef()
@@ -70,6 +73,7 @@ namespace FlagGeneration
                 {
                     Color.FromArgb(255,205,0),
                     Color.FromArgb(255,222,0),
+                    Color.FromArgb(251,219,50),
                 }
             },
             new ColorDef()
@@ -84,7 +88,7 @@ namespace FlagGeneration
             new ColorDef()
             {
                 Id = ColorId.LightBlue,
-                Probability = MINOR_COLORS_PROBABILITY,
+                Probability = 25,
                 Shades = new List<Color>()
                 {
                     Color.FromArgb(117,170,219),
@@ -94,7 +98,7 @@ namespace FlagGeneration
             new ColorDef()
             {
                 Id = ColorId.Orange,
-                Probability = MINOR_COLORS_PROBABILITY,
+                Probability = 20,
                 Shades = new List<Color>()
                 {
                     Color.FromArgb(235,116,0),
@@ -103,28 +107,8 @@ namespace FlagGeneration
 
             new ColorDef()
             {
-                Id = ColorId.JungleGreen,
-                Probability = MINOR_COLORS_PROBABILITY,
-                Shades = new List<Color>()
-                {
-                    Color.FromArgb(0,83,78),
-                }
-            },
-
-            new ColorDef()
-            {
-                Id = ColorId.Pink,
-                Probability = (int)(MINOR_COLORS_PROBABILITY * 0.75),
-                Shades = new List<Color>()
-                {
-                    Color.FromArgb(247,168,184),
-                }
-            },
-
-            new ColorDef()
-            {
                 Id = ColorId.DarkRed,
-                Probability = MINOR_COLORS_PROBABILITY,
+                Probability = 18,
                 Shades = new List<Color>()
                 {
                     Color.FromArgb(104,1,1),
@@ -133,11 +117,31 @@ namespace FlagGeneration
 
             new ColorDef()
             {
+                Id = ColorId.JungleGreen,
+                Probability = 16,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(0,83,78),
+                }
+            },
+
+            new ColorDef()
+            {
                 Id = ColorId.NavyBlue,
-                Probability = MINOR_COLORS_PROBABILITY,
+                Probability = 16,
                 Shades = new List<Color>()
                 {
                     Color.FromArgb(6,0,106),
+                }
+            },
+
+            new ColorDef()
+            {
+                Id = ColorId.Pink,
+                Probability = 12,
+                Shades = new List<Color>()
+                {
+                    Color.FromArgb(247,168,184),
                 }
             },
         };
