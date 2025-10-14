@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Net;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
@@ -50,7 +51,7 @@ namespace FlagGeneration
             { MainPatternId.Stripes, 100 },
             { MainPatternId.CoaOnly, 56 },
             { MainPatternId.Diagonal, 12 },
-            { MainPatternId.Cross, 70 },
+            { MainPatternId.Cross, 70000 },
             { MainPatternId.ScatteredStripesAndSymbols, 32 },
             { MainPatternId.Checkers, 45 },
             { MainPatternId.Rays, 32 }
@@ -250,6 +251,32 @@ namespace FlagGeneration
         {
             TargetStack.Peek().Children.Add(prefab);
         }
+
+        public void DrawSymbolLine(Vector2 lineStart, Vector2 lineEnd, int numSymbols, Symbol symbol, float symbolSize, Color symbolColor1, Color symbolColor2)
+        {
+            // FlagGenerator.DebugMessage("=====Drawing Symbol line: lineStart " + lineStart + ", lineEnd: " + lineEnd + ", numSymbols: " + numSymbols + ", symbolSize: " + symbolSize + ", Col1: " + symbolColor1 + ", Col2: " + symbolColor2);
+
+            Vector2 line = (lineEnd - lineStart);
+            Vector2 lineNorm = Vector2.Normalize(line);
+            float lineLength = line.Length();
+
+            float marginSum = lineLength - numSymbols * symbolSize;
+            float margin = marginSum / (numSymbols + 1);
+            float step = margin + symbolSize;
+
+            // FlagGenerator.DebugMessage("len: " + lineLength + ", marginSum: " + marginSum + ", margin: " + margin + ", step: " + step);
+
+            for (int i = 0; i < numSymbols; i++)
+            {
+                float distanceFromStart = (margin + symbolSize / 2) + i * step;
+                Vector2 pos = lineStart + lineNorm * distanceFromStart;
+                symbol.Draw(pos, symbolSize, angle: 0f, symbolColor1, symbolColor2);
+            }
+        }
+
+        #endregion
+
+        #region Render Groups
 
         /// <summary>
         /// Call this to start drawing things that is clipped within the bounds of the given rectangle.

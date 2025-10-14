@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
+using System.Net;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
@@ -26,18 +27,27 @@ namespace FlagGeneration
         public const float INNER_CROSS_MIN_WIDTH = 0.3f; // relative from outer width
         public const float INNER_CROSS_MAX_WIDTH = 0.8f; // relative from outer width
 
-        private const float CENTER_CIRCLE_CHANCE = 0.35f;
+        private const float CENTER_CIRCLE_CHANCE = 0.30f;
+        private const float CENTER_CIRCLE_CHANCE_PARALLEL = 0.60f; // Chance for a center circle with any parallelXS lines
+        private const float CENTER_CIRCLE_CHANCE_PARALLEL_SWAP = 0.90f; // Chance for a center circle with any parallelXSwap lines
         private const float INNER_CENTER_CIRCLE_CHANCE = 0.35f;
         private const float CENTER_CIRCLE_CHANCE_SIMPLE_VERSION = 0.09f;
         private const float CENTER_CIRCLE_MIN_RADIUS = 0.1f; // % of area width
         private const float CENTER_CIRCLE_MAX_RADIUS = 0.3f; // % of area width
-        private const float CENTER_CIRCLE_BEHIND_LINES_CHANCE = 0.04f; // Chance that the center circle appears behind at least any 1 cross line.
+        private const float CENTER_CIRCLE_BEHIND_LINES_CHANCE = 0.03f; // Chance that the center circle appears behind at least any 1 cross line.
 
         private const float CENTER_CIRCLE_COA_CHANCE = 0.6f;
 
         public const float NORDIC_SHIFT_FACTOR = 0.35f; // relative to width how much on the left it is (0 = full left)
 
-        private const float CORNER_SYMBOL_CHANCE = 0.2f;
+        private const float CORNER_SYMBOL_CHANCE = 0.2f; // Chance that symbols are drawn on the background between the lines
+
+        private const float LINE_SYMBOL_CHANCE = 0.3f; // Chance that symbols are drawn on the lines (if supported)
+        private const float LINE_SYMBOL_CHANCE_SIMPLE_VERSION = 0.08f; // Chance that symbols are drawn on the lines (if supported)
+        private const float MIN_LINE_SYMBOL_SIZE = 0.3f; // Relative to line thickness
+        public const float MIN_LINE_SYMBOL_SIZE_ABS = 0.025f; // Relative to flag height
+        private const float MAX_LINE_SYMBOL_SIZE = 0.9f; // Relative to line thickness
+        private const float ALL_LINES_SYMBOL_CHANCE = 0.3f; // If style, width and colors of straight and diagonal are synchronized, this is the chance that they all have symbols
 
         public const int MIN_MODIFY_REPEATS = 2;
         public const int MAX_MODIFY_REPEATS = 16;
@@ -49,9 +59,9 @@ namespace FlagGeneration
 
         private Dictionary<CrossLayout, int> Layouts = new Dictionary<CrossLayout, int>()
         {
-            {CrossLayout.Nordic, 150 },
-            {CrossLayout.England, 100 },
-            {CrossLayout.Scotland, 100 },
+            {CrossLayout.Nordic, 120 },
+            {CrossLayout.England, 110 },
+            {CrossLayout.Scotland, 110 },
             {CrossLayout.ScotlandPlusHorizontal, 30 },
             {CrossLayout.ScotlandPlusVertical, 30 },
             {CrossLayout.HorizontalStripe, 50 },
@@ -61,16 +71,16 @@ namespace FlagGeneration
             {CrossLayout.UnionJack, 100 },
         };
 
-        public Dictionary<CrossStyle, int> CrossStyles = new Dictionary<CrossStyle, int>()
+        public Dictionary<CrossLineStyle, int> CrossStyles = new Dictionary<CrossLineStyle, int>()
         {
-            {CrossStyle.Basic, 60 },
-            {CrossStyle.BasicHalf, 10 },
-            {CrossStyle.WithInner, 45 },
-            {CrossStyle.WithInnerHalf, 18 },
-            {CrossStyle.Parallel2, 12 },
-            {CrossStyle.Parallel2Swap, 5 },
-            {CrossStyle.Parallel3, 12 },
-            {CrossStyle.Parallel3Swap, 5 },
+            {CrossLineStyle.Basic, 60 },
+            {CrossLineStyle.BasicHalf, 10 },
+            {CrossLineStyle.WithInner, 50 },
+            {CrossLineStyle.WithInnerHalf, 15 },
+            {CrossLineStyle.Parallel2, 12 },
+            {CrossLineStyle.Parallel2Swap, 5 },
+            {CrossLineStyle.Parallel3, 12 },
+            {CrossLineStyle.Parallel3Swap, 5 },
         };
 
         public enum LayerLayout
@@ -94,13 +104,24 @@ namespace FlagGeneration
             { LineModifierType.Spikes, 3 },
         };
 
+        private Dictionary<int, int> NumLineSymbolsPerLineChances = new Dictionary<int, int>()
+        {
+            { 2, 40 },
+            { 3, 70 },
+            { 4, 30 },
+            { 5, 90 },
+            { 7, 110 },
+            { 9, 90 },
+            { 11, 70 },
+            { 13, 20 },
+        };
+
         // Elements
         public VerticalLine VerticalLine;
         public HorizontalLine HorizontalLine;
         public DiagonalLine_NE_SW DiagLine_NESW;
         public DiagonalLine_NW_SE DiagLine_NWSE;
         public CenterElement CenterElement;
-        public List<CrossElement> ActiveElements;
 
         // Active values
         private bool IsSimpleVersion;
@@ -129,6 +150,8 @@ namespace FlagGeneration
         public float CenterCircleRadius;
         public float CenterCircleDiameter => CenterCircleRadius * 2;
 
+        public bool HasLineSymbols;
+
         public Pattern_Cross(Flag flag) : base(flag) { }
 
         public void SetAsSimpleVersion(Color forcedBackgroundColor)
@@ -153,29 +176,24 @@ namespace FlagGeneration
 
             Flag.DrawRectangle(0f, 0f, AreaWidth, AreaHeight, BackgroundColor);
 
-            // Create element instances
-            HorizontalLine = new HorizontalLine(this);
-            VerticalLine = new VerticalLine(this);
-            DiagLine_NWSE = new DiagonalLine_NW_SE(this);
-            DiagLine_NESW = new DiagonalLine_NE_SW(this);
-            CenterElement = new CenterElement(this);
-
             // Layout
             Dictionary<CrossLayout, int> simpleVersionLayouts = new Dictionary<CrossLayout, int>(Layouts);
             simpleVersionLayouts[CrossLayout.Nordic] /= 10;
             ChosenCrossLayout = IsSimpleVersion ? simpleVersionLayouts.GetWeightedRandomElement(R) : Layouts.GetWeightedRandomElement(R);
             ChosenLayerLayout = LayerLayouts.GetWeightedRandomElement(R);
 
-            FlagGenerator.DebugMessage("Chosen Cross Layout: " + ChosenCrossLayout.ToString() + ", Chosen Layer Layout: " + ChosenLayerLayout.ToString());
+            // Define cross center
+            CrossCenter = AreaCenter;
+            if (ChosenCrossLayout == CrossLayout.Nordic) CrossCenter = new Vector2(AreaWidth * NORDIC_SHIFT_FACTOR, AreaCenter.Y);
 
-            ActiveElements = GetElementsForLayout(ChosenCrossLayout);
+            FlagGenerator.DebugMessage("Chosen Cross Layout: " + ChosenCrossLayout.ToString() + ", Chosen Layer Layout: " + ChosenLayerLayout.ToString());
 
             // Cross line styles
             StraightCrossAttributes = new CrossLineAttributes(this);
             DiagonalCrossAttributes = new CrossLineAttributes(this);
 
-            Dictionary<CrossStyle, int> crossStylesSimple = new Dictionary<CrossStyle, int>(CrossStyles);
-            crossStylesSimple[CrossStyle.Basic] = 200;
+            Dictionary<CrossLineStyle, int> crossStylesSimple = new Dictionary<CrossLineStyle, int>(CrossStyles);
+            crossStylesSimple[CrossLineStyle.Basic] = 200;
 
             StraightCrossAttributes.Style = IsSimpleVersion ? crossStylesSimple.GetWeightedRandomElement(R) : CrossStyles.GetWeightedRandomElement(R);
             if (R.Check(SYNCHRONIZE_CROSS_STYLES_CHANCE)) DiagonalCrossAttributes.Style = StraightCrossAttributes.Style;
@@ -199,18 +217,17 @@ namespace FlagGeneration
             StraightCrossAttributes.Variant = styleVariant;
             DiagonalCrossAttributes.Variant = styleVariant;
 
-            if (ChosenCrossLayout == CrossLayout.UnionJack && StraightCrossAttributes.Style == CrossStyle.WithInner && DiagonalCrossAttributes.Style == CrossStyle.WithInner)
+            if (ChosenCrossLayout == CrossLayout.UnionJack && StraightCrossAttributes.Style == CrossLineStyle.WithInner && DiagonalCrossAttributes.Style == CrossLineStyle.WithInner)
             {
-                if (R.Check(0.5f)) DiagonalCrossAttributes.Style = CrossStyle.WithInnerHalf; // Manual chance enforcement for classic union jack
+                if (R.Check(0.5f)) DiagonalCrossAttributes.Style = CrossLineStyle.WithInnerHalf; // Manual chance enforcement for classic union jack
             }
 
-            HorizontalLine.Att = StraightCrossAttributes;
-            VerticalLine.Att = StraightCrossAttributes;
-            DiagLine_NWSE.Att = DiagonalCrossAttributes;
-            DiagLine_NESW.Att = DiagonalCrossAttributes;
-
             // Center style
-            HasCenterCircle = R.NextDouble() < (IsSimpleVersion ? CENTER_CIRCLE_CHANCE_SIMPLE_VERSION : CENTER_CIRCLE_CHANCE);
+            float centerCircleChance = CENTER_CIRCLE_CHANCE;
+            if (IsSimpleVersion) centerCircleChance = CENTER_CIRCLE_CHANCE_SIMPLE_VERSION;
+            if (HasParellelNonSwapLines()) centerCircleChance = CENTER_CIRCLE_CHANCE_PARALLEL;
+            if (HasParellelSwapLines()) centerCircleChance = CENTER_CIRCLE_CHANCE_PARALLEL_SWAP;
+            HasCenterCircle = R.Check(centerCircleChance);
             HasCenterCircleCoa = HasCenterCircle && R.NextDouble() < CENTER_CIRCLE_COA_CHANCE;
             if (HasCenterCircle)
             {
@@ -219,17 +236,68 @@ namespace FlagGeneration
                 CenterCircleRadius = R.Range(minRadius, CENTER_CIRCLE_MAX_RADIUS * AreaWidth);
             }
 
-            // Cross width
-            CrossCenter = AreaCenter;
+            // Line symbols (only possible if no center circle and non-nordic layout)
+            HasLineSymbols = (!HasCenterCircle && ChosenCrossLayout != CrossLayout.Nordic && R.Check(IsSimpleVersion ? LINE_SYMBOL_CHANCE_SIMPLE_VERSION : LINE_SYMBOL_CHANCE));
+            if (HasLineSymbols)
+            {
+                Symbol lineSymbol = Flag.GetRandomSymbol();
+                int numSymbols = NumLineSymbolsPerLineChances.GetWeightedRandomElement(R);
+                float symbolSizeRel = R.Range(MIN_LINE_SYMBOL_SIZE, MAX_LINE_SYMBOL_SIZE);
 
-            if (IsSimpleVersion) // Overrides for simple version
+                Color symbolCol1, symbolCol2;
+
+                // Decide if symbols should be on straight or diagonal lines (or both)
+                if (
+                    DoesLineStyleSupportLineSymbols(StraightCrossAttributes.Style) && 
+                    StraightCrossAttributes.IsSynchronizedWith(DiagonalCrossAttributes) &&
+                    ChosenLayerLayout == LayerLayout.AllSame &&
+                    R.Check(ALL_LINES_SYMBOL_CHANCE))
+                {
+                    symbolCol1 = Flag.GetRandomColor(StraightCrossAttributes.GetSymbolLineBackgroundColors()); // Symbols on all lines
+                    symbolCol2 = Flag.GetRandomColor(symbolCol1);
+                    StraightCrossAttributes.SetLineSymbol(lineSymbol, numSymbols, symbolSizeRel, symbolCol1, symbolCol2);
+                    DiagonalCrossAttributes.SetLineSymbol(lineSymbol, numSymbols, symbolSizeRel, symbolCol1, symbolCol2);
+                }
+                else
+                {
+                    bool canAppearOnStraight = DoesLineStyleSupportLineSymbols(StraightCrossAttributes.Style) && HasStraightLine(ChosenCrossLayout) && ChosenLayerLayout != LayerLayout.DiagonalInFront;
+                    bool canAppearOnDiag = DoesLineStyleSupportLineSymbols(DiagonalCrossAttributes.Style) && HasDiagonalLine(ChosenCrossLayout) && ChosenLayerLayout != LayerLayout.StraightInFront;
+
+                    if ((canAppearOnStraight && !canAppearOnDiag) || (canAppearOnStraight && R.Bool()))// Symbol line is on straight lines
+                    {
+                        symbolCol1 = Flag.GetRandomColor(StraightCrossAttributes.GetSymbolLineBackgroundColors());
+                        symbolCol2 = Flag.GetRandomColor(symbolCol1);
+                        StraightCrossAttributes.SetLineSymbol(lineSymbol, numSymbols, symbolSizeRel, symbolCol1, symbolCol2);
+                    }
+                    else if(canAppearOnDiag) // Symbol line is on diagonal lines
+                    {
+                        symbolCol1 = Flag.GetRandomColor(DiagonalCrossAttributes.GetSymbolLineBackgroundColors());
+                        symbolCol2 = Flag.GetRandomColor(symbolCol1);
+                        DiagonalCrossAttributes.SetLineSymbol(lineSymbol, numSymbols, symbolSizeRel, symbolCol1, symbolCol2);
+                    }
+                    else // Symbols not supported
+                    {
+                        HasLineSymbols = false;
+                    }
+                }
+            }
+
+            // Overrides for simple version
+            if (IsSimpleVersion) 
             {
                 StraightCrossAttributes.LineModifier = LineModifierType.None;
                 DiagonalCrossAttributes.LineModifier = LineModifierType.None;
             }
 
-            FlagGenerator.DebugMessage("[STRT] Thickness: " + StraightCrossAttributes.Thickness + ", Inner Thickness: " + StraightCrossAttributes.InnerThickness);
-            FlagGenerator.DebugMessage("[DIAG] Thickness: " + DiagonalCrossAttributes.Thickness + ", Inner Thickness: " + DiagonalCrossAttributes.InnerThickness);
+            FlagGenerator.DebugMessage("[STRT] " + StraightCrossAttributes);
+            FlagGenerator.DebugMessage("[DIAG] " + DiagonalCrossAttributes);
+
+            // Create elements and assign attributes
+            HorizontalLine = new HorizontalLine(this, StraightCrossAttributes, new Vector2(AreaX, CrossCenter.Y), new Vector2(AreaX + AreaWidth, CrossCenter.Y));
+            VerticalLine = new VerticalLine(this, StraightCrossAttributes, new Vector2(CrossCenter.X, AreaY), new Vector2(CrossCenter.X, AreaY + AreaHeight));
+            DiagLine_NWSE = new DiagonalLine_NW_SE(this, DiagonalCrossAttributes, new Vector2(AreaWidth, AreaHeight), new Vector2(AreaX, AreaY));
+            DiagLine_NESW = new DiagonalLine_NE_SW(this, DiagonalCrossAttributes, new Vector2(AreaX, AreaHeight), new Vector2(AreaWidth, AreaY));
+            CenterElement = new CenterElement(this);
 
             switch (ChosenCrossLayout)
             {
@@ -283,13 +351,7 @@ namespace FlagGeneration
 
         private void DrawNordic()
         {
-            CrossCenter = new Vector2(AreaWidth * NORDIC_SHIFT_FACTOR, AreaCenter.Y);
-
-            if (HasTwoBackgroundColors)
-            {
-                Flag.DrawRectangle(0, CrossCenter.Y + StraightCrossAttributes.Thickness / 2, AreaWidth - (AreaWidth - CrossCenter.X) - StraightCrossAttributes.Thickness / 2, AreaHeight / 2 - StraightCrossAttributes.Thickness / 2, BackgroundColor2);
-                Flag.DrawRectangle(AreaWidth - (AreaWidth - CrossCenter.X) + StraightCrossAttributes.Thickness / 2, AreaHeight / 2 + StraightCrossAttributes.Thickness / 2, AreaWidth - CrossCenter.X - StraightCrossAttributes.Thickness / 2, AreaHeight / 2 - StraightCrossAttributes.Thickness / 2, BackgroundColor2);
-            }
+            if (HasTwoBackgroundColors) Flag.DrawRectangle(AreaX, AreaY, AreaWidth, AreaHeight / 2, BackgroundColor2);
 
             DrawCrossElements();
         }
@@ -298,15 +360,9 @@ namespace FlagGeneration
             bool topDownSplit = false;
             if (HasTwoBackgroundColors)
             {
-                topDownSplit = R.NextDouble() < 0.5f;
-                if (topDownSplit)
-                {
-                    Flag.DrawRectangle(0, 0, AreaWidth, AreaHeight / 2, BackgroundColor2);
-                }
-                else
-                {
-                    Flag.DrawRectangle(0, 0, AreaWidth / 2, AreaHeight, BackgroundColor2);
-                }
+                topDownSplit = R.Bool();
+                if (topDownSplit) Flag.DrawRectangle(AreaX, AreaY, AreaWidth, AreaHeight / 2, BackgroundColor2);
+                else Flag.DrawRectangle(AreaX, AreaY, AreaWidth / 2, AreaHeight, BackgroundColor2);
             }
 
             DrawCrossElements();
@@ -322,7 +378,7 @@ namespace FlagGeneration
                 if (!HasTwoBackgroundColors || R.NextDouble() < 0.5f)
                 {
                     List<Color> candidateColors = new List<Color>() { StraightCrossAttributes.Color1 };
-                    if (StraightCrossAttributes.Style == CrossStyle.WithInner) candidateColors.Add(StraightCrossAttributes.Color2);
+                    if (StraightCrossAttributes.Style == CrossLineStyle.WithInner) candidateColors.Add(StraightCrossAttributes.Color2);
                     topSymbolColor = candidateColors[R.Next(0, candidateColors.Count)];
                     botSymbolColor = topSymbolColor;
                     topSymbolColorSecondary = Flag.GetRandomColor(topSymbolColor);
@@ -336,14 +392,28 @@ namespace FlagGeneration
                     botSymbolColorSecondary = BackgroundColor2;
                 }
 
-                float symbolMaxSize = AreaHeight * 0.5f - StraightCrossAttributes.Thickness * 0.5f;
-                float symbolMinSize = symbolMaxSize * 0.5f;
-                float symbolSize = R.Range(symbolMinSize, symbolMaxSize);
-
+                // Position
                 float left = (CrossCenter.X - StraightCrossAttributes.Thickness / 2) * 0.5f;
                 float right = (CrossCenter.X - StraightCrossAttributes.Thickness / 2) + StraightCrossAttributes.Thickness + ((AreaWidth - (CrossCenter.X - StraightCrossAttributes.Thickness / 2) - StraightCrossAttributes.Thickness) * 0.5f);
                 float top = (CrossCenter.Y - StraightCrossAttributes.Thickness / 2) * 0.5f;
                 float bottom = (CrossCenter.Y - StraightCrossAttributes.Thickness / 2) + StraightCrossAttributes.Thickness + ((AreaHeight - (CrossCenter.Y - StraightCrossAttributes.Thickness / 2) - StraightCrossAttributes.Thickness) * 0.5f);
+
+                // Size
+                float symbolMaxSize = AreaHeight * 0.5f - StraightCrossAttributes.Thickness * 0.5f;
+                float symbolMinSize = symbolMaxSize * 0.5f;
+
+                if (HasCenterCircle)
+                {
+                    float maxByCenterCircle = AreaWidth / 2 - CenterCircleRadius;
+                    if (maxByCenterCircle < symbolMaxSize) symbolMaxSize = maxByCenterCircle;
+
+                    float outsidePushFactor = 0.66f; // How much the symbols are pushed to the left and right edge from the center circle, lower = more (min = 0.5, max = 1)
+
+                    left = (AreaX + AreaWidth / 2 - CenterCircleRadius) * outsidePushFactor;
+                    right = AreaWidth - ((AreaWidth / 2 - CenterCircleRadius) * outsidePushFactor);
+                }
+
+                float symbolSize = R.Range(symbolMinSize, symbolMaxSize);
 
                 if (topDownSplit)
                 {
@@ -384,7 +454,7 @@ namespace FlagGeneration
                 if (!HasTwoBackgroundColors || R.NextDouble() < 0.5f)
                 {
                     List<Color> candidateColors = new List<Color>() { DiagonalCrossAttributes.Color1 };
-                    if (DiagonalCrossAttributes.Style == CrossStyle.WithInner) candidateColors.Add(DiagonalCrossAttributes.Color2);
+                    if (DiagonalCrossAttributes.Style == CrossLineStyle.WithInner) candidateColors.Add(DiagonalCrossAttributes.Color2);
                     topSymbolColor = candidateColors[R.Next(0, candidateColors.Count)];
                     botSymbolColor = topSymbolColor;
                     topSymbolColorSecondary = Flag.GetRandomColor(topSymbolColor);
@@ -616,12 +686,12 @@ namespace FlagGeneration
         /// </summary>
         private void DrawCrossElements()
         {
-            FlagGenerator.DebugMessage("DiagStyle: " + DiagonalCrossAttributes.Style.ToString() + ", DiagColors: " + DiagonalCrossAttributes.Color1.ToString() + " / " + DiagonalCrossAttributes.Color2.ToString() + " / " + DiagonalCrossAttributes.Color3.ToString());
+            List<CrossLine> crossElements = GetElementsForLayout(ChosenCrossLayout);
 
             List<Action> DrawActions = new List<Action>();
 
             // Decide prio of horizontal / vertical line
-            CrossElement straightLineFront, straightLineBack;
+            CrossLine straightLineFront, straightLineBack;
             bool horizontalInFront = R.Bool();
             if (horizontalInFront)
             {
@@ -635,7 +705,7 @@ namespace FlagGeneration
             }
 
             // Decide prio of diagonal lines
-            CrossElement diagLineFront, diagLineBack;
+            CrossLine diagLineFront, diagLineBack;
             bool diagNWSEInFront = R.Bool();
             if (diagNWSEInFront)
             {
@@ -652,41 +722,41 @@ namespace FlagGeneration
             switch (ChosenLayerLayout)
             {
                 case LayerLayout.AllSame:
-                    if (ActiveElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawOuterLayer);
-                    if (ActiveElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawOuterLayer);
-                    if (ActiveElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawOuterLayer);
-                    if (ActiveElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawOuterLayer);
+                    if (crossElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawOuterLayer);
+                    if (crossElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawOuterLayer);
+                    if (crossElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawOuterLayer);
+                    if (crossElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawOuterLayer);
 
-                    if (ActiveElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawInnerLayer);
-                    if (ActiveElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawInnerLayer);
-                    if (ActiveElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawInnerLayer);
-                    if (ActiveElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawInnerLayer);
+                    if (crossElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawInnerLayer);
+                    if (crossElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawInnerLayer);
+                    if (crossElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawInnerLayer);
+                    if (crossElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawInnerLayer);
                     break;
 
                 case LayerLayout.StraightInFront:
 
-                    if (ActiveElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawOuterLayer);
-                    if (ActiveElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawOuterLayer);
-                    if (ActiveElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawInnerLayer);
-                    if (ActiveElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawInnerLayer);
+                    if (crossElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawOuterLayer);
+                    if (crossElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawOuterLayer);
+                    if (crossElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawInnerLayer);
+                    if (crossElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawInnerLayer);
 
-                    if (ActiveElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawOuterLayer);
-                    if (ActiveElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawOuterLayer);
-                    if (ActiveElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawInnerLayer);
-                    if (ActiveElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawInnerLayer);
+                    if (crossElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawOuterLayer);
+                    if (crossElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawOuterLayer);
+                    if (crossElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawInnerLayer);
+                    if (crossElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawInnerLayer);
                     break;
 
                 case LayerLayout.DiagonalInFront:
 
-                    if (ActiveElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawOuterLayer);
-                    if (ActiveElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawOuterLayer);
-                    if (ActiveElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawInnerLayer);
-                    if (ActiveElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawInnerLayer);
+                    if (crossElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawOuterLayer);
+                    if (crossElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawOuterLayer);
+                    if (crossElements.Contains(straightLineBack)) DrawActions.Add(straightLineBack.DrawInnerLayer);
+                    if (crossElements.Contains(straightLineFront)) DrawActions.Add(straightLineFront.DrawInnerLayer);
 
-                    if (ActiveElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawOuterLayer);
-                    if (ActiveElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawOuterLayer);
-                    if (ActiveElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawInnerLayer);
-                    if (ActiveElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawInnerLayer);
+                    if (crossElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawOuterLayer);
+                    if (crossElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawOuterLayer);
+                    if (crossElements.Contains(diagLineBack)) DrawActions.Add(diagLineBack.DrawInnerLayer);
+                    if (crossElements.Contains(diagLineFront)) DrawActions.Add(diagLineFront.DrawInnerLayer);
                     break;
             }
 
@@ -706,8 +776,17 @@ namespace FlagGeneration
                 }
             }
 
-            // Execute drawing all elements
+            // Execute drawing all cross elements (lines and center circle)
             foreach (Action a in DrawActions) a.Invoke();
+
+            // Line symbols
+            if (HasLineSymbols)
+            {
+                if (crossElements.Contains(HorizontalLine)) HorizontalLine.DrawSymbols();
+                if (crossElements.Contains(VerticalLine)) VerticalLine.DrawSymbols();
+                if (crossElements.Contains(DiagLine_NESW)) DiagLine_NESW.DrawSymbols();
+                if (crossElements.Contains(DiagLine_NWSE)) DiagLine_NWSE.DrawSymbols();
+            }
         }
 
         /// <summary>
@@ -715,42 +794,106 @@ namespace FlagGeneration
         /// </summary>
         /// <returns></returns>
         /// <exception cref="Exception"></exception>
-        private List<CrossElement> GetElementsForLayout(CrossLayout layout)
+        private List<CrossLine> GetElementsForLayout(CrossLayout layout)
         {
             switch (layout)
             {
                 case CrossLayout.HorizontalStripe:
-                    return new List<CrossElement>() { HorizontalLine };
+                    return new List<CrossLine>() { HorizontalLine };
 
                 case CrossLayout.VerticalStripe:
-                    return new List<CrossElement>() { VerticalLine };
+                    return new List<CrossLine>() { VerticalLine };
 
                 case CrossLayout.Nordic:
                 case CrossLayout.England:
-                    return new List<CrossElement>() { VerticalLine, HorizontalLine };
+                    return new List<CrossLine>() { VerticalLine, HorizontalLine };
 
                 case CrossLayout.DiagonalStripeNWSE:
-                    return new List<CrossElement>() { DiagLine_NWSE };
+                    return new List<CrossLine>() { DiagLine_NWSE };
 
                 case CrossLayout.DiagonalStripeNESW:
-                    return new List<CrossElement>() { DiagLine_NESW };
+                    return new List<CrossLine>() { DiagLine_NESW };
 
                 case CrossLayout.Scotland:
-                    return new List<CrossElement>() { DiagLine_NESW, DiagLine_NWSE };
+                    return new List<CrossLine>() { DiagLine_NESW, DiagLine_NWSE };
 
                 case CrossLayout.ScotlandPlusHorizontal:
-                    return new List<CrossElement>() { DiagLine_NESW, DiagLine_NWSE, HorizontalLine };
+                    return new List<CrossLine>() { DiagLine_NESW, DiagLine_NWSE, HorizontalLine };
 
                 case CrossLayout.ScotlandPlusVertical:
-                    return new List<CrossElement>() { DiagLine_NESW, DiagLine_NWSE, VerticalLine };
+                    return new List<CrossLine>() { DiagLine_NESW, DiagLine_NWSE, VerticalLine };
 
                 case CrossLayout.UnionJack:
-                    return new List<CrossElement>() { DiagLine_NESW, DiagLine_NWSE, HorizontalLine, VerticalLine };
+                    return new List<CrossLine>() { DiagLine_NESW, DiagLine_NWSE, HorizontalLine, VerticalLine };
 
                 default:
                     throw new Exception("Cross Layout " + ChosenCrossLayout.ToString() + " not handled.");
             }
         }
-        
+
+        public bool HasStraightLine(CrossLayout layout)
+        {
+            switch (layout)
+            {
+                case CrossLayout.HorizontalStripe:
+                case CrossLayout.VerticalStripe:
+                case CrossLayout.Nordic:
+                case CrossLayout.England:
+                case CrossLayout.ScotlandPlusHorizontal:
+                case CrossLayout.ScotlandPlusVertical:
+                case CrossLayout.UnionJack:
+                    return true;
+
+                case CrossLayout.DiagonalStripeNWSE:
+                case CrossLayout.DiagonalStripeNESW:
+                case CrossLayout.Scotland:
+                    return false;
+
+                default:
+                    throw new Exception("Cross Layout " + ChosenCrossLayout.ToString() + " not handled.");
+            }
+        }
+        public bool HasDiagonalLine(CrossLayout layout)
+        {
+            switch (layout)
+            {
+                case CrossLayout.DiagonalStripeNWSE:
+                case CrossLayout.DiagonalStripeNESW:
+                case CrossLayout.Scotland:
+                case CrossLayout.ScotlandPlusHorizontal:
+                case CrossLayout.ScotlandPlusVertical:
+                case CrossLayout.UnionJack:
+                    return true;
+
+                case CrossLayout.HorizontalStripe:
+                case CrossLayout.VerticalStripe:
+                case CrossLayout.Nordic:
+                case CrossLayout.England:
+                    return false;
+
+                default:
+                    throw new Exception("Cross Layout " + ChosenCrossLayout.ToString() + " not handled.");
+            }
+        }
+
+        public bool HasParellelNonSwapLines()
+        {
+            if (HasStraightLine(ChosenCrossLayout) && StraightCrossAttributes.HasParallelNonSwapStyle()) return true;
+            if (HasDiagonalLine(ChosenCrossLayout) && DiagonalCrossAttributes.HasParallelNonSwapStyle()) return true;
+            return false;
+        }
+        public bool HasParellelSwapLines()
+        {
+            if (HasStraightLine(ChosenCrossLayout) && StraightCrossAttributes.HasParallelSwapStyle()) return true;
+            if (HasDiagonalLine(ChosenCrossLayout) && DiagonalCrossAttributes.HasParallelSwapStyle()) return true;
+            return false;
+        }
+
+        private bool DoesLineStyleSupportLineSymbols(CrossLineStyle style)
+        {
+            if (style == CrossLineStyle.BasicHalf) return false;
+            if (style == CrossLineStyle.WithInnerHalf) return false;
+            return true;
+        }
     }
 }

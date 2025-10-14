@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace FlagGeneration
 {
-    public enum CrossStyle
+    public enum CrossLineStyle
     {
         Basic,          // Single line (Sweden)
         BasicHalf,          // Single line, but only 1 half is drawn

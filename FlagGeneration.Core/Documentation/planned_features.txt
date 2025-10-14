@@ -1,1 +1,1 @@
-add topleft rect overlay chance for coa only, and then draw coa on right center
+chance for diagonal and straight to have symbols if width AND style AND colors are synchronized

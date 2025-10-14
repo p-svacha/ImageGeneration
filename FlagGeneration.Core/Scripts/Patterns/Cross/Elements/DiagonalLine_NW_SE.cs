@@ -8,63 +8,54 @@ using System.Threading.Tasks;
 
 namespace FlagGeneration
 {
-    public class DiagonalLine_NW_SE : CrossElement
+    public class DiagonalLine_NW_SE : CrossLine
     {
-        public CrossLineAttributes Att;
-
-        private Vector2 CornerSE;
-        private Vector2 CornerNW;
-
-        public DiagonalLine_NW_SE(Pattern_Cross pattern) : base(pattern)
-        {
-            CornerSE = new Vector2(Pattern.AreaWidth, Pattern.AreaHeight);
-            CornerNW = new Vector2(Pattern.AreaX, Pattern.AreaY);
-        }
+        public DiagonalLine_NW_SE(Pattern_Cross pattern, CrossLineAttributes att, Vector2 startPoint, Vector2 endPoint) : base(pattern, att, startPoint, endPoint) { }
 
         public override void DrawOuterLayer()
         {
             // Draw depending on style
             switch (Att.Style)
             {
-                case CrossStyle.Basic:
-                case CrossStyle.WithInner:
-                case CrossStyle.WithInnerHalf:
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, CornerNW, Att.Thickness, 0f), Att.Color1);
+                case CrossLineStyle.Basic:
+                case CrossLineStyle.WithInner:
+                case CrossLineStyle.WithInnerHalf:
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, EndPoint, Att.Thickness, 0f), Att.Color1);
                     break;
 
-                case CrossStyle.BasicHalf:
+                case CrossLineStyle.BasicHalf:
                     float halfThickness = Att.Thickness / 2;
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerNW, Pattern.AreaCenter, halfThickness, Att.Variant ? halfThickness / 2 : -halfThickness / 2, extendBy: halfThickness / 2), Att.Color1);
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, Pattern.AreaCenter, halfThickness, Att.Variant ? halfThickness / 2 : -halfThickness / 2, extendBy: halfThickness / 2), Att.Color1);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(EndPoint, Pattern.AreaCenter, halfThickness, Att.Variant ? halfThickness / 2 : -halfThickness / 2, extendBy: halfThickness / 2), Att.Color1);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, Pattern.AreaCenter, halfThickness, Att.Variant ? halfThickness / 2 : -halfThickness / 2, extendBy: halfThickness / 2), Att.Color1);
                     break;
 
-                case CrossStyle.Parallel2:
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, CornerNW, Att.Thickness / 2f, Att.Thickness / 4f), Att.Color1);
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, CornerNW, Att.Thickness / 2f, -Att.Thickness / 4f), Att.Color2);
+                case CrossLineStyle.Parallel2:
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, EndPoint, Att.Thickness / 2f, Att.Thickness / 4f), Att.Color1);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, EndPoint, Att.Thickness / 2f, -Att.Thickness / 4f), Att.Color2);
                     break;
 
-                case CrossStyle.Parallel2Swap:
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, Pattern.AreaCenter, Att.Thickness / 2f, Att.Thickness / 4f), Att.Color1);
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, Pattern.AreaCenter, Att.Thickness / 2f, -Att.Thickness / 4f), Att.Color2);
+                case CrossLineStyle.Parallel2Swap:
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, Pattern.AreaCenter, Att.Thickness / 2f, Att.Thickness / 4f), Att.Color1);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, Pattern.AreaCenter, Att.Thickness / 2f, -Att.Thickness / 4f), Att.Color2);
 
-                    Flag.DrawPolygon(Geometry.GetLineVertices(Pattern.AreaCenter, CornerNW, Att.Thickness / 2f, Att.Thickness / 4f), Att.Color2);
-                    Flag.DrawPolygon(Geometry.GetLineVertices(Pattern.AreaCenter, CornerNW, Att.Thickness / 2f, -Att.Thickness / 4f), Att.Color1);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(Pattern.AreaCenter, EndPoint, Att.Thickness / 2f, Att.Thickness / 4f), Att.Color2);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(Pattern.AreaCenter, EndPoint, Att.Thickness / 2f, -Att.Thickness / 4f), Att.Color1);
                     break;
 
-                case CrossStyle.Parallel3:
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, CornerNW, Att.Thickness / 3f, Att.Thickness / 3f), Att.Color1);
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, CornerNW, Att.Thickness / 3f, 0f), Att.Color2);
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, CornerNW, Att.Thickness / 3f, -Att.Thickness / 3f), Att.Color3);
+                case CrossLineStyle.Parallel3:
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, EndPoint, Att.Thickness / 3f, Att.Thickness / 3f), Att.Color1);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, EndPoint, Att.Thickness / 3f, 0f), Att.Color2);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, EndPoint, Att.Thickness / 3f, -Att.Thickness / 3f), Att.Color3);
                     break;
 
-                case CrossStyle.Parallel3Swap:
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, Pattern.AreaCenter, Att.Thickness / 3f, Att.Thickness / 3f), Att.Color1);
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, Pattern.AreaCenter, Att.Thickness / 3f, 0f), Att.Color2);
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, Pattern.AreaCenter, Att.Thickness / 3f, -Att.Thickness / 3f), Att.Color3);
+                case CrossLineStyle.Parallel3Swap:
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, Pattern.AreaCenter, Att.Thickness / 3f, Att.Thickness / 3f), Att.Color1);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, Pattern.AreaCenter, Att.Thickness / 3f, 0f), Att.Color2);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, Pattern.AreaCenter, Att.Thickness / 3f, -Att.Thickness / 3f), Att.Color3);
 
-                    Flag.DrawPolygon(Geometry.GetLineVertices(Pattern.AreaCenter, CornerNW, Att.Thickness / 3f, Att.Thickness / 3f), Att.Color3);
-                    Flag.DrawPolygon(Geometry.GetLineVertices(Pattern.AreaCenter, CornerNW, Att.Thickness / 3f, 0f), Att.Color2);
-                    Flag.DrawPolygon(Geometry.GetLineVertices(Pattern.AreaCenter, CornerNW, Att.Thickness / 3f, -Att.Thickness / 3f), Att.Color1);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(Pattern.AreaCenter, EndPoint, Att.Thickness / 3f, Att.Thickness / 3f), Att.Color3);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(Pattern.AreaCenter, EndPoint, Att.Thickness / 3f, 0f), Att.Color2);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(Pattern.AreaCenter, EndPoint, Att.Thickness / 3f, -Att.Thickness / 3f), Att.Color1);
                     break;
 
                 default:
@@ -72,7 +63,7 @@ namespace FlagGeneration
             }
 
             // Line modification
-            if (Att.Style == CrossStyle.Basic || Att.Style == CrossStyle.WithInner || Att.Style == CrossStyle.WithInnerHalf)
+            if (Att.Style == CrossLineStyle.Basic || Att.Style == CrossLineStyle.WithInner || Att.Style == CrossLineStyle.WithInnerHalf)
             {
                 Flag.EnhanceLine(Pattern.AreaStartPoint, Pattern.AreaCenter, Att.Thickness, Att.LineModifier, Att.LineModifierRepeats / 2, Att.LineModifierSize, Att.Color1);
                 Flag.EnhanceLine(Pattern.AreaEndPoint, Pattern.AreaCenter, Att.Thickness, Att.LineModifier, Att.LineModifierRepeats / 2, Att.LineModifierSize, Att.Color1);
@@ -82,14 +73,14 @@ namespace FlagGeneration
         {
             switch (Att.Style)
             {
-                case CrossStyle.WithInner:
-                    if (Att.Style == CrossStyle.WithInner) Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, CornerNW, Att.InnerThickness, 0f), Att.Color2);
+                case CrossLineStyle.WithInner:
+                    if (Att.Style == CrossLineStyle.WithInner) Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, EndPoint, Att.InnerThickness, 0f), Att.Color2);
                     break;
 
-                case CrossStyle.WithInnerHalf:
+                case CrossLineStyle.WithInnerHalf:
                     float halfInnerThickness = Att.InnerThickness / 2;
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerNW, Pattern.AreaCenter, halfInnerThickness, Att.Variant ? halfInnerThickness / 2 : -halfInnerThickness / 2, extendBy: halfInnerThickness / 2), Att.Color2);
-                    Flag.DrawPolygon(Geometry.GetLineVertices(CornerSE, Pattern.AreaCenter, halfInnerThickness, Att.Variant ? halfInnerThickness / 2 : -halfInnerThickness / 2, extendBy: halfInnerThickness / 2), Att.Color2);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(EndPoint, Pattern.AreaCenter, halfInnerThickness, Att.Variant ? halfInnerThickness / 2 : -halfInnerThickness / 2, extendBy: halfInnerThickness / 2), Att.Color2);
+                    Flag.DrawPolygon(Geometry.GetLineVertices(StartPoint, Pattern.AreaCenter, halfInnerThickness, Att.Variant ? halfInnerThickness / 2 : -halfInnerThickness / 2, extendBy: halfInnerThickness / 2), Att.Color2);
                     break;
             }
         }

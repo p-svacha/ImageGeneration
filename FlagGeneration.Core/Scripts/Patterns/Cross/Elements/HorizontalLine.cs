@@ -8,11 +8,9 @@ using System.Threading.Tasks;
 
 namespace FlagGeneration
 {
-    public class HorizontalLine : CrossElement
+    public class HorizontalLine : CrossLine
     {
-        public CrossLineAttributes Att;
-
-        public HorizontalLine(Pattern_Cross pattern) : base(pattern) { }
+        public HorizontalLine(Pattern_Cross pattern, CrossLineAttributes att, Vector2 startPoint, Vector2 endPoint) : base(pattern, att, startPoint, endPoint) { }
 
         public override void DrawOuterLayer()
         {
@@ -25,13 +23,13 @@ namespace FlagGeneration
             // Draw depending on style
             switch (Att.Style)
             {
-                case CrossStyle.Basic:
-                case CrossStyle.WithInner:
-                case CrossStyle.WithInnerHalf:
+                case CrossLineStyle.Basic:
+                case CrossLineStyle.WithInner:
+                case CrossLineStyle.WithInnerHalf:
                     Flag.DrawRectangle(x, y, w, h, Att.Color1);
                     break;
 
-                case CrossStyle.BasicHalf:
+                case CrossLineStyle.BasicHalf:
                     if (Att.Variant)
                     {
                         Flag.DrawRectangle(x, y + h / 2, Pattern.CrossCenter.X, h / 2, Att.Color1);
@@ -44,13 +42,13 @@ namespace FlagGeneration
                     }
                     break;
 
-                case CrossStyle.Parallel2:
+                case CrossLineStyle.Parallel2:
                     h /= 2;
                     Flag.DrawRectangle(x, y, w, h, Att.Color1);
                     Flag.DrawRectangle(x, y + h, w, h, Att.Color2);
                     break;
 
-                case CrossStyle.Parallel2Swap:
+                case CrossLineStyle.Parallel2Swap:
                     h /= 2;
 
                     Flag.DrawRectangle(x, y, Pattern.CrossCenter.X, h, Att.Color1);
@@ -60,14 +58,14 @@ namespace FlagGeneration
                     Flag.DrawRectangle(x + Pattern.CrossCenter.X, y + h, w - Pattern.CrossCenter.X, h, Att.Color1);
                     break;
 
-                case CrossStyle.Parallel3:
+                case CrossLineStyle.Parallel3:
                     h /= 3;
                     Flag.DrawRectangle(x, y, w, h, Att.Color1);
                     Flag.DrawRectangle(x, y + h, w, h, Att.Color2);
                     Flag.DrawRectangle(x, y + 2 * h, w, h, Att.Color3);
                     break;
 
-                case CrossStyle.Parallel3Swap:
+                case CrossLineStyle.Parallel3Swap:
                     h /= 3;
                     Flag.DrawRectangle(x, y, Pattern.CrossCenter.X, h, Att.Color1);
                     Flag.DrawRectangle(x, y + h, Pattern.CrossCenter.X, h, Att.Color2);
@@ -83,7 +81,7 @@ namespace FlagGeneration
             }
 
             // Line modification
-            if (Att.Style == CrossStyle.Basic || Att.Style == CrossStyle.WithInner || Att.Style == CrossStyle.WithInnerHalf)
+            if (Att.Style == CrossLineStyle.Basic || Att.Style == CrossLineStyle.WithInner || Att.Style == CrossLineStyle.WithInnerHalf)
             {
                 Flag.EnhanceLine(new Vector2(Pattern.AreaX, Pattern.AreaCenter.Y), Pattern.CrossCenter, Att.Thickness, Att.LineModifier, Pattern.ChosenCrossLayout == CrossLayout.Nordic ? (int)(Att.LineModifierRepeats * Pattern_Cross.NORDIC_SHIFT_FACTOR) : Att.LineModifierRepeats / 2, Att.LineModifierSize, Att.Color1);
                 Flag.EnhanceLine(new Vector2(Pattern.AreaWidth, Pattern.AreaCenter.Y), Pattern.CrossCenter, Att.Thickness, Att.LineModifier, Pattern.ChosenCrossLayout == CrossLayout.Nordic ? (int)(Att.LineModifierRepeats * (1 - Pattern_Cross.NORDIC_SHIFT_FACTOR)) : Att.LineModifierRepeats / 2, Att.LineModifierSize, Att.Color1);
@@ -96,14 +94,14 @@ namespace FlagGeneration
             float y = Pattern.CrossCenter.Y - Att.InnerThickness / 2;
             float w = Pattern.AreaWidth;
             float h = Att.InnerThickness;
-            
+
             switch (Att.Style)
             {
-                case CrossStyle.WithInner:
+                case CrossLineStyle.WithInner:
                     Flag.DrawRectangle(x, y, w, h, Att.Color2);
                     break;
 
-                case CrossStyle.WithInnerHalf:
+                case CrossLineStyle.WithInnerHalf:
                     if (Att.Variant)
                     {
                         Flag.DrawRectangle(x, y + h / 2, Pattern.CrossCenter.X, h / 2, Att.Color2);

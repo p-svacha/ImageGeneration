@@ -6,11 +6,18 @@ using System.Threading.Tasks;
 
 namespace FlagGeneration
 {
-    public class CenterElement : CrossElement
+    public class CenterElement
     {
-        public CenterElement(Pattern_Cross pattern) : base(pattern) { }
+        protected Pattern_Cross Pattern;
+        protected Flag Flag => Pattern.Flag;
+        protected Random R => Flag.R;
 
-        public override void DrawOuterLayer()
+        public CenterElement(Pattern_Cross pattern)
+        {
+            Pattern = pattern;
+        }
+
+        public void DrawOuterLayer()
         {
             if (Pattern.HasCenterCircle)
             {
@@ -20,7 +27,7 @@ namespace FlagGeneration
             }
         }
 
-        public override void DrawInnerLayer()
+        public void DrawInnerLayer()
         {
             if (Pattern.HasInnerCenterCircle)
             {

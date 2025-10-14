@@ -5,8 +5,12 @@
   - Added new line style "BasicHalf"
   - Added new line style "WithInnerHalf" (like Union Jack diagonal lines)
   - Added new "Parallel2Swap" and "Parallel3Swap" line styles that work like their parent but swap colors at center
+  - Added chance for some cross lines to have symbols on it
+  - Adjusted center circle chance based on line styles
   - Added new variant flag to line styles
     - Determines clockwise/counter-clockwise rotation for new half styles
+  - Fix corner symbol scaling and placement on english cross with center circle
+  - Fix dual background on nordic crosses
 - Improved CoaOnly pattern
   - Added new variant that draws a mini-flag on the top left corner and the coat of arms on the right (Fiji style)
 - Removed some and added some new prefab coat of arms

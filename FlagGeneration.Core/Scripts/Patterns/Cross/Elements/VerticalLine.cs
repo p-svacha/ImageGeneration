@@ -8,11 +8,9 @@ using System.Threading.Tasks;
 
 namespace FlagGeneration
 {
-    public class VerticalLine : CrossElement
+    public class VerticalLine : CrossLine
     {
-        public CrossLineAttributes Att;
-
-        public VerticalLine(Pattern_Cross pattern) : base(pattern) { }
+        public VerticalLine(Pattern_Cross pattern, CrossLineAttributes att, Vector2 startPoint, Vector2 endPoint) : base(pattern, att, startPoint, endPoint) { }
 
         public override void DrawOuterLayer()
         {
@@ -25,13 +23,16 @@ namespace FlagGeneration
             // Draw depending on style
             switch (Att.Style)
             {
-                case CrossStyle.Basic:
-                case CrossStyle.WithInner:
-                case CrossStyle.WithInnerHalf:
+                case CrossLineStyle.Basic:
                     Flag.DrawRectangle(x, y, w, h, Att.Color1);
                     break;
 
-                case CrossStyle.BasicHalf:
+                case CrossLineStyle.WithInner:
+                case CrossLineStyle.WithInnerHalf:
+                    Flag.DrawRectangle(x, y, w, h, Att.Color1);
+                    break;
+
+                case CrossLineStyle.BasicHalf:
                     if (Att.Variant)
                     {
                         Flag.DrawRectangle(x, y, w / 2, h / 2, Att.Color1);
@@ -44,13 +45,13 @@ namespace FlagGeneration
                     }
                     break;
 
-                case CrossStyle.Parallel2:
+                case CrossLineStyle.Parallel2:
                     w /= 2;
                     Flag.DrawRectangle(x, y, w, h, Att.Color1);
                     Flag.DrawRectangle(x + w, y, w, h, Att.Color2);
                     break;
 
-                case CrossStyle.Parallel2Swap:
+                case CrossLineStyle.Parallel2Swap:
                     w /= 2;
 
                     Flag.DrawRectangle(x, y, w, h / 2, Att.Color2);
@@ -60,7 +61,7 @@ namespace FlagGeneration
                     Flag.DrawRectangle(x + w, y + h / 2, w, h / 2, Att.Color2);
                     break;
 
-                case CrossStyle.Parallel3:
+                case CrossLineStyle.Parallel3:
                     w /= 3;
 
                     Flag.DrawRectangle(x, y, w, h, Att.Color1);
@@ -68,7 +69,7 @@ namespace FlagGeneration
                     Flag.DrawRectangle(x + 2 * w, y, w, h, Att.Color3);
                     break;
 
-                case CrossStyle.Parallel3Swap:
+                case CrossLineStyle.Parallel3Swap:
                     w /= 3;
 
                     Flag.DrawRectangle(x, y, w, h / 2, Att.Color3);
@@ -85,7 +86,7 @@ namespace FlagGeneration
             }
 
             // Line modification
-            if (Att.Style == CrossStyle.Basic || Att.Style == CrossStyle.WithInner || Att.Style == CrossStyle.WithInnerHalf)
+            if (Att.Style == CrossLineStyle.Basic || Att.Style == CrossLineStyle.WithInner || Att.Style == CrossLineStyle.WithInnerHalf)
             {
                 Flag.EnhanceLine(new Vector2(Pattern.CrossCenter.X, Pattern.AreaY), Pattern.CrossCenter, Att.Thickness, Att.LineModifier, (int)(Math.Round((Pattern.AreaHeight / Pattern.AreaWidth) * Att.LineModifierRepeats / 2)), Att.LineModifierSize, Att.Color1);
                 Flag.EnhanceLine(new Vector2(Pattern.CrossCenter.X, Pattern.AreaHeight), Pattern.CrossCenter, Att.Thickness, Att.LineModifier, (int)(Math.Round((Pattern.AreaHeight / Pattern.AreaWidth) * Att.LineModifierRepeats / 2)), Att.LineModifierSize, Att.Color1);
@@ -101,11 +102,11 @@ namespace FlagGeneration
 
             switch (Att.Style)
             {
-                case CrossStyle.WithInner:
+                case CrossLineStyle.WithInner:
                     Flag.DrawRectangle(x, y, w, h, Att.Color2);
                     break;
 
-                case CrossStyle.WithInnerHalf:
+                case CrossLineStyle.WithInnerHalf:
                     if (Att.Variant)
                     {
                         Flag.DrawRectangle(x, y, w / 2, h / 2, Att.Color2);
