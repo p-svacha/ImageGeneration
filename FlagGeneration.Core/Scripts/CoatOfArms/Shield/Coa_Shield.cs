@@ -1,4 +1,5 @@
-﻿using Svg;
+﻿using Fizzler;
+using Svg;
 using Svg.Pathing;
 using System;
 using System.Collections.Generic;
@@ -6,7 +7,6 @@ using System.Drawing;
 using System.Linq;
 using System.Numerics;
 using System.Text;
-using static FlagGeneration.Coa_GeneratedSymbol;
 
 namespace FlagGeneration
 {
@@ -23,7 +23,7 @@ namespace FlagGeneration
             BaseShape = GenerateBaseShape();
 
             // Paint it with the chosen primary color
-            BaseShape.Fill = new SvgColourServer(PrimaryColor);
+            BaseShape.Fill = SvgPaintServer.None;
 
             // Draw shield
             Flag.DrawElement(BaseShape);
@@ -98,15 +98,37 @@ namespace FlagGeneration
 
             // Partition shield to get random segments
             List<ShieldSegment> segments = PartitionShieldRandomly();
-            
-            // Fill each segment
-            foreach(ShieldSegment segment in segments)
+
+            // Validate
+            if (segments.Any(s => !s.IsLeaf)) throw new Exception("All segments must be leaves");
+
+            // Create 1 ShieldSegmentFiller per segment id
+            Dictionary<int, ShieldSegmentFiller> fillersById = new Dictionary<int, ShieldSegmentFiller>();
+
+            foreach (ShieldSegment segment in segments.Where(s => s.IsLeaf))
             {
+                if (fillersById.ContainsKey(segment.Id)) continue;
+                fillersById.Add(segment.Id, GetRandomFiller(segment));
+            }
+
+            // Fill each segment with its segment filler
+            foreach (ShieldSegment segment in segments.Where(s => s.IsLeaf))
+            {
+                ShieldSegmentFiller filler = fillersById[segment.Id];
+                FlagGenerator.DebugMessage("Drawing segment: " + segment.Id + " with filler " + filler.GetType() + ". Bounding box: " + segment.BoundingBox.ToString());
+
+                // Add segment to document invisibly (so we can use it as a clip group)
+                segment.ClipShape.Fill = SvgPaintServer.None;
+
+                // Draw shield
+                Flag.DrawElement(segment.ClipShape);
+
                 // Clip in segment
                 Flag.BeginClippedGroupWithinShape(segment.ClipShape);
 
                 // Draw
-                Flag.DrawCircle(segment.Center, segment.BoundingBox.Height * 0.4f, Color.White);
+                filler.Fill(segment);
+                //Flag.DrawCircle(segment.Center, segment.BoundingBox.Height * 0.4f, Color.White);
 
                 // End segment clip
                 Flag.PopTarget();
@@ -114,61 +136,102 @@ namespace FlagGeneration
 
             // Close clipping scope
             Flag.PopTarget();
+
+            // Draw all segment outlines
+            foreach (ShieldSegment segment in segments.Where(s => s.IsLeaf))
+            {
+                SvgElement segmentStroke = segment.ClipShape.DeepCopy();
+                segmentStroke.Fill = SvgPaintServer.None;
+                segmentStroke.Stroke = new SvgColourServer(Color.Black);
+                segmentStroke.StrokeWidth = 2;
+                Flag.DrawElement(segmentStroke);
+            }
+        }
+
+        private ShieldSegmentFiller GetRandomFiller(ShieldSegment refSegment)
+        {
+            List<ShieldSegmentFiller> fillers = new List<ShieldSegmentFiller>()
+            {
+                new ShieldSegmentFiller_PrefabCoa(Flag),
+            };
+
+            Dictionary<ShieldSegmentFiller, int> fillerChances = fillers.ToDictionary(x => x, x => x.GetProbability(refSegment));
+            return fillerChances.GetWeightedRandomElement(R);
         }
 
         private List<ShieldSegment> PartitionShieldRandomly()
         {
             List<ShieldSegment> segments = new List<ShieldSegment>();
-            ShieldSegment initialSegment = new ShieldSegment(this, ShieldSegment.GetNextId(), BaseShape, depth: 0, isLeaf: false);
+            int depth = 0;
+            ShieldSegment initialSegment = new ShieldSegment(this, ShieldSegment.GetNextId(), BaseShape, depth, R.Check(GetLeafChance(depth)));
             segments.Add(initialSegment);
 
             while (segments.Where(x => !x.IsLeaf).Count() > 0)
             {
-                ShieldSegment segmentToPartition = segments.Where(x => !x.IsLeaf).First();
-                // todo: partition randomly
-                // make isLeafChance based on depth
+                ShieldSegment segmentToSplit = segments.Where(x => !x.IsLeaf).First();
+                List<ShieldSegment> segmentsToSplit = segments.Where(s => !s.IsLeaf && s.Id == segmentToSplit.Id).ToList();
+                List<ShieldSegment> newSegments = SplitSegment(segmentsToSplit);
+
+                Console.WriteLine("Added " + newSegments.Count + " new segments.");
+                segments.AddRange(newSegments);
+
+                // Remove split segments
+                foreach (ShieldSegment s in segmentsToSplit) segments.Remove(s);
             }
 
             return segments;
         }
 
-        #region Content Paritioning
-
-        public enum ShieldSegmentType
+        /// <summary>
+        /// Splits all given segments with the exact same rule. Segments are expected to have the same ID and be identical.
+        /// </summary>
+        private List<ShieldSegment> SplitSegment(List<ShieldSegment> segmentsToSplit)
         {
-            EmptyRoot,
-            Empty,
-            EmptyLeaf,
-            Circle,
-            Polygon,
-            Moon
-        }
+            if (segmentsToSplit.Any(s => s.Id != segmentsToSplit[0].Id)) throw new Exception("All segments to split must have same id");
 
-        public class ShieldSegment
-        {
-            private static int IdKey = 0; // Global id counter
-            public static int GetNextId() { return IdKey++; }
+            for (int i = 0; i < 15; i++) ShieldSegment.GetNextId(); // Increment some id's to avoid duplicates
 
-            public Coa_Shield Shield;
-            public Flag Flag => Shield.Flag;
-            public int Id;                   // Segments with the same id get applied the same rules
-            public int Depth;                // How many partitions there have been to get this segment
-            public bool IsLeaf;              // If true, this segment will not be partitioned further
-            public SvgPath ClipShape;        // Content will be clipped in this shape
-            public RectangleF BoundingBox => ClipShape.Bounds;
-            public Vector2 Center => new Vector2(BoundingBox.X + BoundingBox.Width / 2, BoundingBox.Y + BoundingBox.Height / 2);
-
-            public ShieldSegment(Coa_Shield shield, int id, SvgPath clipPath, int depth, bool isLeaf)
+            List<ShieldSegmentSplitRule> splitRules = new List<ShieldSegmentSplitRule>()
             {
-                Shield = shield;
-                Id = id;
-                Depth = depth;
-                IsLeaf = isLeaf;
-                ClipShape = clipPath;
+                new ShieldSegmentSplitRule_HorizontalSplit(this, segmentsToSplit[0].Depth),
+                new ShieldSegmentSplitRule_VerticalSplit(this, segmentsToSplit[0].Depth),
+            };
+
+            Dictionary<ShieldSegmentSplitRule, int> ruleChances = splitRules.ToDictionary(x => x, x => x.GetProbability(segmentsToSplit[0]));
+            ShieldSegmentSplitRule ruleToApply = ruleChances.GetWeightedRandomElement(R);
+
+            FlagGenerator.DebugMessage("Splitting segments with id " + segmentsToSplit[0].Id + " with rule " + ruleToApply.GetType());
+
+            List<ShieldSegment> newSegments = new List<ShieldSegment>();
+            foreach (ShieldSegment s in segmentsToSplit)
+            {
+                newSegments.AddRange(ruleToApply.SplitSegment(s));
             }
+
+            return newSegments;
         }
 
-        #endregion
+
+        public static SvgPath MakeSvgLinePath(PointF a, PointF b)
+        {
+            var segs = new SvgPathSegmentList();
+            segs.Add(new SvgMoveToSegment(a));
+            segs.Add(new SvgLineSegment(a, b));
+            return new SvgPath { PathData = segs };
+        }
+
+        /// <summary>
+        /// Returns the chance that a shield segment is assigned to being a leaf.
+        /// <br/>Leaf means that the segment gets filled with content as is and will not be partitioned further.
+        /// </summary>
+        public static float GetLeafChance(int depth)
+        {
+            if (depth == 0) return 0.2f;
+            if (depth == 1) return 0.5f;
+            if (depth == 2) return 0.8f;
+            if (depth == 3) return 0.95f;
+            return 1f;
+        }
 
         #endregion
     }

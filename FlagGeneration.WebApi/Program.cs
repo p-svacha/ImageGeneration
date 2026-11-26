@@ -1,8 +1,8 @@
-using FlagGeneration;      // from your Core project
+using FlagGeneration;      // Core
 using Svg;
 using System.Text;
 
-// CORS so your static site can call this
+// CORS so a static site can call this
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddCors(o =>
